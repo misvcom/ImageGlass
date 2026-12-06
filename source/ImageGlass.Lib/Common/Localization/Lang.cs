@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -601,6 +601,8 @@ public class Lang
         new(LangId._SwitchedToPreviousFolder, "Switched to previous folder\r\n{0}"), // v10.0
         new(LangId._ClipboardImage, "Clipboard image"), //v9.0
         new(LangId._PlayMotionVideo, "Play motion video"), //v10.0
+        new(LangId._FolderBrowserParent, "Go to parent folder"), //v10.1
+        new(LangId._FolderBrowserThisPc, "This PC"), //v10.1
 
         // about
         new(LangId._Slogan, "A Fast, Seamless Photo Viewer"),

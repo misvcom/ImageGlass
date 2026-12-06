@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -104,6 +104,7 @@ public partial class PhotoManager
         // 4. reset the list, MUST be after getting distinct dirs
         Clear(excludeFromDisposal: preservedPhoto);
         DistinctDirs = inputPaths.DirPaths;
+        _ = OnPropertyChanged(nameof(DistinctDirs));
 
 
         // 5. create init photo

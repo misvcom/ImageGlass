@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -780,6 +780,9 @@ public partial class ViewerControl : PhControl
     /// </summary>
     public async Task SetPhotoAsync(Photo? inputPhoto, PhotoLoadingOptions? options = null)
     {
+        // a disposed photo has no path or bitmap left to show, treat it as a cleared view
+        if (inputPhoto?.IsDisposed == true) inputPhoto = null;
+
         PhotoTrace.Mark("viewer:set-photo", inputPhoto?.FilePath,
             $"cache={options?.UseCache ?? true}, state={inputPhoto?.State}, shouldLoadFull={ShouldLoadFullResolution}");
 
@@ -837,6 +840,9 @@ public partial class ViewerControl : PhControl
     /// </summary>
     private async Task RecoverIfNothingRenderedAsync(Photo photo)
     {
+        // the photo was disposed by a list reset (folder switch); there is nothing left to reload
+        if (photo.IsDisposed) return;
+
         // the reload below comes back through LoadPhotoAsync, so recover only once
         if (_isRecoveringPhoto) return;
         if (!NeedsRecovery(photo)) return;
@@ -959,22 +965,43 @@ public partial class ViewerControl : PhControl
         var token = _cancelPreview?.Token ?? default;
         var hasPreview = false;
 
+        // preview target: no taller than the drawing area, the source, or 700px
+        var previewHeight = Math.Min(Math.Min(DrawingArea.Height, e.Metadata.Height), 700);
+        var hasSourceSize = e.Metadata.Width > 0 && e.Metadata.Height > 0;
+
 
         // 2. try to get the preview bitmap
         try
         {
-            // try to get photo preview
+            // 2a. a gallery thumbnail is already decoded in memory: it paints at once,
+            // but it is only the size of a gallery cell, so it is upgraded below
             if (e.Photo.GalleryThumbnail is not null)
             {
                 PhotoTrace.Mark("viewer:preview-source", e.Photo.FilePath, "gallery-thumbnail");
                 using var skBmp = SkiaCodec.FromBitmap(e.Photo.GalleryThumbnail);
                 imgPreview = SkiaCodec.ToSKImage(skBmp);
             }
-            else
+
+            // 2b. ask the provider for a sharper preview when the thumbnail cannot fill the
+            // viewport (or there is none); the platform readers only touch the file header,
+            // so this stays cheap next to the full decode
+            var isThumbSharp = hasSourceSize
+                && PhotoPreviewProvider.IsPreviewLargeEnough(imgPreview, e.Metadata, previewHeight);
+            if (hasSourceSize && !isThumbSharp)
             {
                 PhotoTrace.Mark("viewer:preview-source", e.Photo.FilePath, "preview-provider");
-                var previewHeight = Math.Min(Math.Min(DrawingArea.Height, e.Metadata.Height), 700);
-                imgPreview = await Core.PreviewProvider.GetPreviewAsync(e.Metadata, previewHeight, token);
+                var imgProvider = await Core.PreviewProvider.GetPreviewAsync(e.Metadata, previewHeight, token);
+                if (!imgProvider.IsDisposed()
+                    && (imgPreview.IsDisposed()
+                        || Math.Max(imgProvider.Width, imgProvider.Height) > Math.Max(imgPreview.Width, imgPreview.Height)))
+                {
+                    imgPreview?.Dispose();
+                    imgPreview = imgProvider;
+                }
+                else
+                {
+                    imgProvider?.Dispose();
+                }
             }
             hasPreview = imgPreview is not null;
 
@@ -1014,12 +1041,23 @@ public partial class ViewerControl : PhControl
                 // set preview source
                 SKImageRef.Set(ref _imgSource, imgPreview);
 
-                var desiredSrcZoomFactor = CalculateZoomFactor(ZoomMode, e.Metadata.Width, e.Metadata.Height);
-
                 // the preview is a shrunken copy of the source, so scale it back up by however
                 // much it was shrunk; it then covers the exact area the full image will
-                var previewToSrcScale = GetPreviewToSourceScale(BitmapSize, e.Metadata);
-                var previewZoomFactor = desiredSrcZoomFactor * previewToSrcScale;
+                double previewZoomFactor;
+                if (hasSourceSize)
+                {
+                    var desiredSrcZoomFactor = CalculateZoomFactor(ZoomMode, e.Metadata.Width, e.Metadata.Height);
+                    var previewToSrcScale = GetPreviewToSourceScale(BitmapSize, e.Metadata);
+                    previewZoomFactor = desiredSrcZoomFactor * previewToSrcScale;
+                }
+                else
+                {
+                    // source size still unknown (early preview before the metadata ping):
+                    // fit the preview itself; the full load re-fits the view with the real size.
+                    // AutoZoom would show a small preview at 100%, so fit instead of guessing
+                    var fitMode = ZoomMode == ZoomMode.AutoZoom ? ZoomMode.ScaleToFit : ZoomMode;
+                    previewZoomFactor = CalculateZoomFactor(fitMode, BitmapSize.Width, BitmapSize.Height);
+                }
 
                 SetZoomFactor(previewZoomFactor, false);
             }

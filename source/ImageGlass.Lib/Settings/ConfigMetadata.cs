@@ -96,6 +96,7 @@ public enum ConfigId
     ThumbnailSize,
     GalleryCacheSizeInMb,
     GalleryColumns,
+    GalleryFolderHeight,
     CacheMaxFiles,
     CacheMaxMemoryInMb,
     CacheMaxDimension,

@@ -73,17 +73,40 @@
         </Grid>
 
 
-        <!--  Gallery  -->
-        <ui:GalleryControl
-            x:Name="PART_Gallery"
+        <!--  Gallery panel: folder browser (top) + gallery (bottom)  -->
+        <Grid
+            x:Name="PART_GalleryPanel"
             Grid.Row="1"
             Grid.Column="0"
             Background="{DynamicResource IG_ThemeGalleryBackgroundBrush}"
-            IsContentVisible="{CompiledBinding ShowGallery, Source={x:Static cm:Core.Config}}"
-            ItemsSource="{CompiledBinding Items, Source={x:Static cm:Core.Photos}}"
-            ItemTooltipPlacement="Pointer"
-            ViewMode="Gallery"
-            ZIndex="80" />
+            IsVisible="{CompiledBinding ShowGallery, Source={x:Static cm:Core.Config}}"
+            RowDefinitions="Auto, 5, *"
+            ZIndex="80">
+
+            <!--  Folder browser  -->
+            <ui:GalleryFolderBrowser
+                x:Name="PART_FolderBrowser"
+                Grid.Row="0"
+                MinHeight="80" />
+
+            <!--  Folder browser / gallery resizer  -->
+            <ui:PhGridSplitter
+                x:Name="PART_GalleryFolderResizer"
+                Grid.Row="1"
+                CornerRadius="1"
+                DragCompleted="PART_GalleryFolderResizer_DragCompleted"
+                Focusable="False"
+                ResizeDirection="Rows" />
+
+            <!--  Gallery  -->
+            <ui:GalleryControl
+                x:Name="PART_Gallery"
+                Grid.Row="2"
+                IsContentVisible="{CompiledBinding ShowGallery, Source={x:Static cm:Core.Config}}"
+                ItemsSource="{CompiledBinding Items, Source={x:Static cm:Core.Photos}}"
+                ItemTooltipPlacement="Pointer"
+                ViewMode="Gallery" />
+        </Grid>
 
 
         <ui:PhGridSplitter

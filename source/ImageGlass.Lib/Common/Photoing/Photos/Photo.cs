@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -570,6 +570,14 @@ public partial class Photo : PhDisposable
     /// </summary>
     private async Task OnDecodingAsync(PhotoMetadata meta, CancellationToken token)
     {
+        // a folder switch disposes the photo after its load was queued, which replaces the
+        // metadata with an empty one; decoding that hands Magick an empty file name
+        if (IsDisposed || string.IsNullOrEmpty(meta.FilePath))
+        {
+            PhotoTrace.Mark("decode:skip-disposed", FilePath);
+            return;
+        }
+
         // one snapshot, so the frame recorded below is the frame decoded
         var options = ReadOptions;
         var context = CreateCodecSelectionContext(meta);
@@ -916,6 +924,14 @@ public partial class Photo : PhDisposable
         Func<PhotoLoadingEventArgs, Task>? handleProgressFn = null,
         bool skipLoadingEvent = false)
     {
+        // a folder switch disposes the photos of the old list, which also clears their
+        // metadata; loading such a photo would decode an empty file path and fail
+        if (IsDisposed)
+        {
+            PhotoTrace.Mark("load:skip-disposed", FilePath);
+            return;
+        }
+
         // use cached data
         if (useCache && State != PhotoState.None)
         {
@@ -984,7 +1000,18 @@ public partial class Photo : PhDisposable
             Error = null;
 
 
-            // 1. load metadata ===================
+            // 1. show the gallery thumbnail at once: it is already decoded in memory, while
+            // the metadata ping below reads the whole file (seconds on a network drive);
+            // the viewer re-fits the zoom once the real source size is known
+            if (!skipLoadingEvent && handleProgressFn is not null && GalleryThumbnail is not null)
+            {
+                PhotoTrace.Mark("preview:dispatch", FilePath, "early (gallery-thumbnail)");
+                await handleProgressFn(new(PhotoState.Preview, this, token));
+                if (token.IsCancellationRequested) return;
+            }
+
+
+            // 2. load metadata ===================
             // cancel if requested
             if (token.IsCancellationRequested) return;
 
@@ -1009,9 +1036,18 @@ public partial class Photo : PhDisposable
             }
 
 
-            // 2. load image data ===================
+            // 3. load image data ===================
             // cancel if requested
             if (token.IsCancellationRequested) return;
+
+            // snapshot the metadata before queueing the decode: a folder switch disposes
+            // the photo in flight, which replaces the metadata with an empty one
+            var decodeMeta = Metadata;
+            if (IsDisposed || string.IsNullOrEmpty(decodeMeta.FilePath))
+            {
+                PhotoTrace.Mark("decode:skip-disposed", FilePath);
+                return;
+            }
 
             // decode the photo on a dedicated thread to avoid thread pool starvation
             // (thumbnail loading can saturate the thread pool when OS thumbnail cache is disabled)
@@ -1019,7 +1055,7 @@ public partial class Photo : PhDisposable
             {
                 try
                 {
-                    await OnDecodingAsync(Metadata, token);
+                    await OnDecodingAsync(decodeMeta, token);
                     return null;
                 }
                 catch (TaskCanceledException)
@@ -1463,24 +1499,67 @@ public partial class Photo : PhDisposable
                     }
                 }
 
-                // 5. load metadata if needed
-                await LoadMetadataAsync(true, token: token).ConfigureAwait(false);
+                // 5. ask the providers for a thumbnail before reading the metadata: the Shell
+                // and the Skia preview readers only touch the file header, while a metadata
+                // ping reads the whole file, which stalls every thumbnail for seconds on a
+                // slow (network) drive
+                PhotoTrace.Mark("thumb:provider-fast", null, $"{FilePath} @ {(int)thumbSize}px");
+                var swThumbFast = PhotoTrace.Enabled ? Stopwatch.StartNew() : null;
+                using var skThumbFast = await Task.Run(
+                    () => Core.PreviewProvider.GetThumbnailAsync(
+                        Metadata, thumbSize, token, didProbePlatformCache), token)
+                    .ConfigureAwait(false);
                 if (token.IsCancellationRequested) return;
 
-                // a small source cannot produce a larger thumbnail.
-                if (PhotoPreviewProvider.IsPreviewLargeEnough(cachedThumb, Metadata, thumbSize))
+                if (swThumbFast is not null)
+                {
+                    PhotoTrace.Mark("thumb:provider-fast-done", null,
+                        $"{FilePath} -> {DescribeThumbnail__(skThumbFast)} in {swThumbFast.ElapsedMilliseconds}ms");
+                }
+
+                // show what we got right away; an undersized result is replaced by a sharper
+                // one after the metadata tells which source can serve it
+                var isFastThumbSharp = PhotoPreviewProvider.IsPreviewLargeEnough(skThumbFast, Metadata, thumbSize);
+                var isFastThumbShown = false;
+                if (!skThumbFast.IsDisposed())
+                {
+                    var avBitmapFast = await Task.Run(
+                        () => SkiaCodec.ToWritableBitmap(skThumbFast), token)
+                        .ConfigureAwait(false);
+                    if (avBitmapFast is not null)
+                    {
+                        isFastThumbShown = await ShowGalleryThumbnailAsync(avBitmapFast, token);
+                    }
+                }
+
+                if (isFastThumbSharp && isFastThumbShown)
                 {
                     _galleryThumbnailRequestSize = thumbSize;
+                    await ThumbnailDiskCache.PutAsync(FilePath, (int)thumbSize, skThumbFast!, token)
+                        .ConfigureAwait(false);
                     return;
                 }
 
 
-                // 6. get thumbnail from platform provider
+                // 6. load metadata if needed: it reports the real source size and unlocks the
+                // embedded RAW/EXIF preview used by the provider retry below
+                await LoadMetadataAsync(true, token: token).ConfigureAwait(false);
+                if (token.IsCancellationRequested) return;
+
+                // a small source cannot produce a larger thumbnail
+                if (PhotoPreviewProvider.IsPreviewLargeEnough(skThumbFast, Metadata, thumbSize))
+                {
+                    if (isFastThumbShown) _galleryThumbnailRequestSize = thumbSize;
+                    return;
+                }
+
+
+                // 7. get thumbnail from platform provider, now with the metadata known
                 PhotoTrace.Mark("thumb:provider", null, $"{FilePath} @ {(int)thumbSize}px");
                 var swThumb = PhotoTrace.Enabled ? Stopwatch.StartNew() : null;
                 using var skThumb = await Task.Run(
                     () => Core.PreviewProvider.GetThumbnailAsync(
-                        Metadata, thumbSize, token, didProbePlatformCache), token)
+                        Metadata, thumbSize, token, true), token)
                     .ConfigureAwait(false);
                 if (token.IsCancellationRequested || skThumb.IsDisposed()) return;
 
@@ -1491,18 +1570,18 @@ public partial class Photo : PhDisposable
                 }
 
 
-                // 7. convert SKImage to Avalonia Bitmap
+                // 8. convert SKImage to Avalonia Bitmap
                 var avBitmap = await Task.Run(
                     () => SkiaCodec.ToWritableBitmap(skThumb), token)
                     .ConfigureAwait(false);
 
-                // 8. update the gallery thumbnail (triggers UI binding update)
+                // 9. update the gallery thumbnail (triggers UI binding update)
                 if (avBitmap is null) return;
                 if (!await ShowGalleryThumbnailAsync(avBitmap, token)) return;
                 _galleryThumbnailRequestSize = thumbSize;
 
 
-                // 9. write to disk cache last, so encoding never delays the thumbnail appearing.
+                // 10. write to disk cache last, so encoding never delays the thumbnail appearing.
                 // Awaited (not fire-and-forget) to keep skThumb alive until the encode is done.
                 await ThumbnailDiskCache.PutAsync(FilePath, (int)thumbSize, skThumb, token)
                     .ConfigureAwait(false);
@@ -1545,6 +1624,15 @@ public partial class Photo : PhDisposable
         {
             _thumbnailLock.Release();
         }
+    }
+
+
+    /// <summary>
+    /// Formats a provider thumbnail for the trace log.
+    /// </summary>
+    private static string DescribeThumbnail__(SKImage? img)
+    {
+        return img.IsDisposed() ? "none" : $"{img!.Width}x{img.Height}";
     }
 
 

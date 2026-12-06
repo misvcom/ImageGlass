@@ -110,6 +110,9 @@ public partial class MainWindowView : PhControl
         PART_Viewer.ViewerPointerClicked += PART_Viewer_ViewerPointerClicked;
         PART_Viewer.ViewerMouseWheel += PART_Viewer_ViewerMouseWheel;
 
+        // folder browser
+        PART_FolderBrowser.FolderActivated += PART_FolderBrowser_FolderActivated;
+
         // motion/live photo overlay button
         PART_ToolHost.PropertyChanged += PART_ToolHost_PropertyChanged;
         UpdateMotionButtonState();
@@ -150,6 +153,9 @@ public partial class MainWindowView : PhControl
         PART_Viewer.NavButtonClicked -= PART_Viewer_NavButtonClicked;
         PART_Viewer.ViewerPointerClicked -= PART_Viewer_ViewerPointerClicked;
         PART_Viewer.ViewerMouseWheel -= PART_Viewer_ViewerMouseWheel;
+
+        // folder browser
+        PART_FolderBrowser.FolderActivated -= PART_FolderBrowser_FolderActivated;
 
         // motion/live photo overlay button
         PART_ToolHost.PropertyChanged -= PART_ToolHost_PropertyChanged;
@@ -546,6 +552,23 @@ public partial class MainWindowView : PhControl
             _galleryWidth = PART_Gallery.Bounds.Width;
         }
         UpdateGalleryWidth();
+    }
+
+
+    private void PART_GalleryFolderResizer_DragCompleted(object? sender, VectorEventArgs e)
+    {
+        // remember the height the user dragged the folder browser to
+        if (PART_FolderBrowser.Bounds.Height > 0)
+        {
+            Core.Config.GalleryFolderHeight = PART_FolderBrowser.Bounds.Height;
+        }
+    }
+
+
+    private void PART_FolderBrowser_FolderActivated(GalleryFolderBrowser sender, GalleryFolderEventArgs e)
+    {
+        // load the chosen folder, exactly like File > Open folder
+        _ = Core.API.RunApiAsync(API.IG_OpenPath, e.DirPath);
     }
 
 
@@ -1052,6 +1075,14 @@ public partial class MainWindowView : PhControl
         {
             try
             {
+                // a folder switch may dispose the photo while this call is queued;
+                // loading it then would decode an empty file path
+                if (photo is not null && photo.IsDisposed)
+                {
+                    PhotoTrace.Mark("view:skip-disposed", photo.FilePath);
+                    return;
+                }
+
                 // apply user settings to the viewer
                 PART_Viewer.EnableImagePreview = Core.Config.EnableImagePreview;
 
@@ -1110,16 +1141,16 @@ public partial class MainWindowView : PhControl
                 PART_Layout.ColumnDefinitions = new("*");
 
                 PART_GalleryResizer.IsVisible = false;
-                PART_Gallery.MaxWidth = double.PositiveInfinity;
+                PART_GalleryPanel.MaxWidth = double.PositiveInfinity;
                 PART_Gallery.ViewMode = PhVirtualizingUniformPanelViewMode.FilmStrip;
                 PART_Gallery.ItemTooltipPlacement = PlacementMode.Bottom;
                 Grid.SetColumnSpan(PART_Toolbar, 1);
 
                 Grid.SetRow(PART_Toolbar, 0);
-                Grid.SetRow(PART_Gallery, 1);
+                Grid.SetRow(PART_GalleryPanel, 1);
                 Grid.SetRow(PART_ViewerWrapper, 2);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
             else if (galleryPos == LayoutPosition.Bottom)
@@ -1128,17 +1159,17 @@ public partial class MainWindowView : PhControl
                 PART_Layout.ColumnDefinitions = new("*");
 
                 PART_GalleryResizer.IsVisible = false;
-                PART_Gallery.MaxWidth = double.PositiveInfinity;
+                PART_GalleryPanel.MaxWidth = double.PositiveInfinity;
                 PART_Gallery.ViewMode = PhVirtualizingUniformPanelViewMode.FilmStrip;
                 PART_Gallery.ItemTooltipPlacement = PlacementMode.Top;
                 Grid.SetColumnSpan(PART_Toolbar, 1);
 
                 Grid.SetRow(PART_Toolbar, 0);
-                Grid.SetRow(PART_Gallery, 2);
+                Grid.SetRow(PART_GalleryPanel, 2);
                 Grid.SetRow(PART_GalleryResizer, 0);
                 Grid.SetRow(PART_ViewerWrapper, 1);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_GalleryResizer, 0);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
@@ -1153,11 +1184,11 @@ public partial class MainWindowView : PhControl
                 Grid.SetColumnSpan(PART_Toolbar, 3);
 
                 Grid.SetRow(PART_Toolbar, 0);
-                Grid.SetRow(PART_Gallery, 1);
+                Grid.SetRow(PART_GalleryPanel, 1);
                 Grid.SetRow(PART_GalleryResizer, 1);
                 Grid.SetRow(PART_ViewerWrapper, 1);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_GalleryResizer, 1);
                 Grid.SetColumn(PART_ViewerWrapper, 2);
             }
@@ -1172,11 +1203,11 @@ public partial class MainWindowView : PhControl
                 Grid.SetColumnSpan(PART_Toolbar, 3);
 
                 Grid.SetRow(PART_Toolbar, 0);
-                Grid.SetRow(PART_Gallery, 1);
+                Grid.SetRow(PART_GalleryPanel, 1);
                 Grid.SetRow(PART_GalleryResizer, 1);
                 Grid.SetRow(PART_ViewerWrapper, 1);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 2);
+                Grid.SetColumn(PART_GalleryPanel, 2);
                 Grid.SetColumn(PART_GalleryResizer, 1);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
@@ -1191,17 +1222,17 @@ public partial class MainWindowView : PhControl
                 PART_Layout.ColumnDefinitions = new("*");
 
                 PART_GalleryResizer.IsVisible = false;
-                PART_Gallery.MaxWidth = double.PositiveInfinity;
+                PART_GalleryPanel.MaxWidth = double.PositiveInfinity;
                 PART_Gallery.ViewMode = PhVirtualizingUniformPanelViewMode.FilmStrip;
                 PART_Gallery.ItemTooltipPlacement = PlacementMode.Bottom;
                 Grid.SetColumnSpan(PART_Toolbar, 1);
 
                 Grid.SetRow(PART_Toolbar, 2);
-                Grid.SetRow(PART_Gallery, 0);
+                Grid.SetRow(PART_GalleryPanel, 0);
                 Grid.SetRow(PART_GalleryResizer, 0);
                 Grid.SetRow(PART_ViewerWrapper, 1);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_GalleryResizer, 0);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
@@ -1211,17 +1242,17 @@ public partial class MainWindowView : PhControl
                 PART_Layout.ColumnDefinitions = new("*");
 
                 PART_GalleryResizer.IsVisible = false;
-                PART_Gallery.MaxWidth = double.PositiveInfinity;
+                PART_GalleryPanel.MaxWidth = double.PositiveInfinity;
                 PART_Gallery.ViewMode = PhVirtualizingUniformPanelViewMode.FilmStrip;
                 PART_Gallery.ItemTooltipPlacement = PlacementMode.Top;
                 Grid.SetColumnSpan(PART_Toolbar, 1);
 
                 Grid.SetRow(PART_Toolbar, 2);
-                Grid.SetRow(PART_Gallery, 1);
+                Grid.SetRow(PART_GalleryPanel, 1);
                 Grid.SetRow(PART_GalleryResizer, 0);
                 Grid.SetRow(PART_ViewerWrapper, 0);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_GalleryResizer, 0);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
@@ -1236,11 +1267,11 @@ public partial class MainWindowView : PhControl
                 Grid.SetColumnSpan(PART_Toolbar, 3);
 
                 Grid.SetRow(PART_Toolbar, 1);
-                Grid.SetRow(PART_Gallery, 0);
+                Grid.SetRow(PART_GalleryPanel, 0);
                 Grid.SetRow(PART_GalleryResizer, 0);
                 Grid.SetRow(PART_ViewerWrapper, 0);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 0);
+                Grid.SetColumn(PART_GalleryPanel, 0);
                 Grid.SetColumn(PART_GalleryResizer, 1);
                 Grid.SetColumn(PART_ViewerWrapper, 2);
             }
@@ -1255,18 +1286,29 @@ public partial class MainWindowView : PhControl
                 Grid.SetColumnSpan(PART_Toolbar, 3);
 
                 Grid.SetRow(PART_Toolbar, 1);
-                Grid.SetRow(PART_Gallery, 0);
+                Grid.SetRow(PART_GalleryPanel, 0);
                 Grid.SetRow(PART_GalleryResizer, 0);
                 Grid.SetRow(PART_ViewerWrapper, 0);
                 Grid.SetColumn(PART_Toolbar, 0);
-                Grid.SetColumn(PART_Gallery, 2);
+                Grid.SetColumn(PART_GalleryPanel, 2);
                 Grid.SetColumn(PART_GalleryResizer, 1);
                 Grid.SetColumn(PART_ViewerWrapper, 0);
             }
         }
 
 
-        // 3. update gallery initial width
+        // 3. the folder browser only exists in a vertical gallery
+        var isVerticalGallery = galleryPos is LayoutPosition.Left or LayoutPosition.Right;
+        PART_GalleryPanel.RowDefinitions[0].Height = isVerticalGallery
+            ? new GridLength(Math.Max(Core.Config.GalleryFolderHeight, PART_FolderBrowser.MinHeight))
+            : new GridLength(0);
+        PART_GalleryPanel.RowDefinitions[1].Height = isVerticalGallery ? new GridLength(5) : new GridLength(0);
+        PART_Gallery.MinHeight = isVerticalGallery ? 100 : 0;
+        PART_FolderBrowser.IsVisible = isVerticalGallery;
+        PART_GalleryFolderResizer.IsVisible = isVerticalGallery;
+
+
+        // 4. update gallery initial width
         UpdateGalleryWidth();
     }
 
@@ -1283,7 +1325,7 @@ public partial class MainWindowView : PhControl
         if (galleryPos is LayoutPosition.Top or LayoutPosition.Bottom) return;
 
         // 2. get column indexes
-        var galleryColIndex = Grid.GetColumn(PART_Gallery);
+        var galleryColIndex = Grid.GetColumn(PART_GalleryPanel);
         var galleryResizerColIndex = Grid.GetColumn(PART_GalleryResizer);
         var galleryCol = PART_Layout.ColumnDefinitions[galleryColIndex];
         var galleryResizerCol = PART_Layout.ColumnDefinitions[galleryResizerColIndex];

@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -592,6 +592,15 @@ public partial class Config : PhReactive
     {
         get => Get(ConfigId.GalleryColumns, 3u);
         set => Set(ConfigId.GalleryColumns, value);
+    }
+
+    /// <summary>
+    /// Gets, sets the height of the folder browser panel above the gallery.
+    /// </summary>
+    public double GalleryFolderHeight
+    {
+        get => Get(ConfigId.GalleryFolderHeight, 170d);
+        set => Set(ConfigId.GalleryFolderHeight, value);
     }
 
     /// <summary>
