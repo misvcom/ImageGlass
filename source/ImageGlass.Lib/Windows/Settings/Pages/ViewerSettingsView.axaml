@@ -142,7 +142,7 @@
                     MinHeight="70"
                     HorizontalAlignment="Left"
                     AcceptsReturn="True"
-                    FontFamily="{x:Static types:Const.FONT_CODE}"
+                    FontFamily="{x:Static types:Const.FONT_CODE_FAMILY}"
                     TextWrapping="Wrap" />
                 <ui:PhButton
                     x:Name="PART_LoadDefaultZoomLevels"

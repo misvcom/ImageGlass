@@ -34,7 +34,7 @@
             <ui:PhTextBlock LangKey="_Argument" />
             <ui:PhTextBox
                 x:Name="PART_Argument"
-                FontFamily="{x:Static types:Const.FONT_CODE}"
+                FontFamily="{x:Static types:Const.FONT_CODE_FAMILY}"
                 TextWrapping="Wrap" />
         </StackPanel>
 

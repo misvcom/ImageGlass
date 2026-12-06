@@ -125,7 +125,7 @@
                         x:Name="PART_LblCreditContent"
                         Padding="6"
                         Background="{DynamicResource IG_BackgroundNeutralBrush}"
-                        FontFamily="{x:Static types:Const.FONT_CODE}"
+                        FontFamily="{x:Static types:Const.FONT_CODE_FAMILY}"
                         FontSize="{x:Static types:Const.FONT_SIZE_SMALL}"
                         FontWeight="SemiLight"
                         TextWrapping="Wrap" />

@@ -61,6 +61,13 @@ public partial class MainWindowView : PhControl
     // the message's own margin, before it is inset to keep clear of the image info bar
     private Thickness _messageMargin;
 
+    // width the gallery keeps when docked left/right; kept in pixels so that changing the
+    // thumbnail size only re-wraps the items instead of stretching the panel
+    private double _galleryWidth;
+
+    // true while the resizer saves the column count, so that save doesn't reset _galleryWidth
+    private bool _isPersistingGalleryColumns;
+
 
     public MainWindowViewModel VM => (MainWindowViewModel)DataContext!;
 
@@ -176,6 +183,12 @@ public partial class MainWindowView : PhControl
         {
             // set file watcher
             AppAPIProvider.SetFileWatcher(Core.Config.EnableFileWatcher);
+        }
+        else if (e.PropertyName == nameof(Config.GalleryColumns) && !_isPersistingGalleryColumns)
+        {
+            // the column count chosen in Settings seeds the panel width
+            _galleryWidth = GalleryControl.CalculateWidthForGalleryView(Core.Config.GalleryColumns);
+            UpdateGalleryWidth();
         }
         else if (e.PropertyName is nameof(Config.BackgroundColor)
             or nameof(Config.SlideshowBackgroundColor)
@@ -517,7 +530,22 @@ public partial class MainWindowView : PhControl
         if (panelEl is null) return;
 
         // save number of columns
-        Core.Config.GalleryColumns = (uint)panelEl.ColumnsPerRow;
+        _isPersistingGalleryColumns = true;
+        try
+        {
+            Core.Config.GalleryColumns = (uint)panelEl.ColumnsPerRow;
+        }
+        finally
+        {
+            _isPersistingGalleryColumns = false;
+        }
+
+        // the dragged pixel width wins over the width implied by the whole column count
+        if (PART_Gallery.Bounds.Width > 0)
+        {
+            _galleryWidth = PART_Gallery.Bounds.Width;
+        }
+        UpdateGalleryWidth();
     }
 
 
@@ -1251,32 +1279,48 @@ public partial class MainWindowView : PhControl
         if (PART_Layout.ColumnDefinitions.Count == 0) return;
 
         // 1. get gallery position
-        var galleryPos = Core.Config.Layout.GetValueOrDefault(LayoutControl.Gallery, LayoutPosition.Bottom);
+        var galleryPos = Config.GetControlLayout(LayoutControl.Gallery);
         if (galleryPos is LayoutPosition.Top or LayoutPosition.Bottom) return;
 
         // 2. get column indexes
         var galleryColIndex = Grid.GetColumn(PART_Gallery);
         var galleryResizerColIndex = Grid.GetColumn(PART_GalleryResizer);
+        var galleryCol = PART_Layout.ColumnDefinitions[galleryColIndex];
+        var galleryResizerCol = PART_Layout.ColumnDefinitions[galleryResizerColIndex];
 
 
         // 3. hide gallery space
         if (!Core.Config.ShowGallery)
         {
-            PART_Layout.ColumnDefinitions[galleryColIndex].Width = new(0);
-            PART_Layout.ColumnDefinitions[galleryResizerColIndex].Width = new(0);
+            galleryCol.Width = new(0);
+            galleryCol.MinWidth = 0;
+            galleryResizerCol.Width = new(0);
+            galleryResizerCol.MinWidth = 0;
             PART_GalleryResizer.IsVisible = false;
         }
 
         // 4. update gallery size
         else
         {
-            var galleryViewMinWidth = GalleryControl.CalculateWidthForGalleryView(1);
-            var galleryViewWidth = GalleryControl.CalculateWidthForGalleryView(Core.Config.GalleryColumns);
-            galleryViewWidth = Math.Min(galleryViewWidth, Bounds.Width * 0.8); // max width = 80% window width
+            // the panel width is independent of the thumbnail size: a size change only
+            // decides how many items wrap per row inside the panel
+            if (_galleryWidth <= 0)
+            {
+                _galleryWidth = GalleryControl.CalculateWidthForGalleryView(Core.Config.GalleryColumns);
+            }
 
-            PART_Layout.ColumnDefinitions[galleryColIndex].Width = new(galleryViewWidth);
-            PART_Layout.ColumnDefinitions[galleryColIndex].MinWidth = galleryViewMinWidth;
-            PART_Layout.ColumnDefinitions[galleryResizerColIndex].Width = new(5);
+            // max width = 80% window width
+            var galleryWidth = Bounds.Width > 0
+                ? Math.Min(_galleryWidth, Bounds.Width * 0.8)
+                : _galleryWidth;
+
+            galleryCol.Width = new(galleryWidth);
+
+            // keep at least one item column visible, unless that alone would grow the panel
+            var oneColumnWidth = GalleryControl.CalculateWidthForGalleryView(1);
+            galleryCol.MinWidth = oneColumnWidth <= galleryWidth ? oneColumnWidth : 0;
+
+            galleryResizerCol.Width = new(5);
             PART_GalleryResizer.IsVisible = true;
         }
     }

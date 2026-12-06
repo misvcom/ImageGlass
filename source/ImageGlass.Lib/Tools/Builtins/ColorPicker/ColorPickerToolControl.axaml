@@ -78,7 +78,7 @@
                     Background="{CompiledBinding #Root.CurrentColor, Converter={StaticResource ColorToBrushConverter}}">
                     <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="{x:Static, tp:Const.FONT_SIZE_SMALL}"
+                        FontSize="{x:Static tp:Const.FONT_SIZE_SMALL}"
                         Foreground="{CompiledBinding #Root.CurrentTextColor, Converter={StaticResource ColorToBrushConverter}}"
                         Text="{CompiledBinding #Root.CurrentPoint}"
                         TextAlignment="Center" />
@@ -92,7 +92,7 @@
                     Background="{CompiledBinding #Root.SelectedColor, Converter={StaticResource ColorToBrushConverter}}">
                     <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="{x:Static, tp:Const.FONT_SIZE_SMALL}"
+                        FontSize="{x:Static tp:Const.FONT_SIZE_SMALL}"
                         Foreground="{CompiledBinding #Root.SelectedTextColor, Converter={StaticResource ColorToBrushConverter}}"
                         Text="{CompiledBinding #Root.SelectedPoint}"
                         TextAlignment="Center" />

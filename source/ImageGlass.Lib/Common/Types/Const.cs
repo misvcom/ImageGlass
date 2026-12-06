@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -98,6 +98,13 @@ public static class Const
         OSType.Windows => "Cascadia Code, Cascadia Mono, Consolas, Courier New, monospace",
         _ => "DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, monospace",
     };
+
+
+    /// <summary>
+    /// Gets the <see cref="FONT_CODE"/> font stack as a <see cref="FontFamily"/>,
+    /// for use in XAML where the property type is <see cref="FontFamily"/>.
+    /// </summary>
+    public static readonly FontFamily FONT_CODE_FAMILY = new(FONT_CODE);
 
 
     /// <summary>

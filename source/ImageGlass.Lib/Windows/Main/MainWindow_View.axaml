@@ -15,12 +15,13 @@
     x:DataType="vm:MainWindowViewModel"
     x:Name="Root">
 
-    <Grid x:Name="PART_Layout" RowDefinitions="Auto, *, Auto, Auto">
+    <Grid x:Name="PART_Layout" ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, *">
 
         <!--  Toolbar  -->
         <ui:ToolbarControl
             x:Name="PART_Toolbar"
             Grid.Row="0"
+            Grid.ColumnSpan="3"
             Background="{DynamicResource IG_ThemeToolbarBackgroundBrush}"
             DataContext="{CompiledBinding ToolbarVM}"
             IsContentVisible="{CompiledBinding ShowToolbar, Source={x:Static cm:Core.Config}}"
@@ -32,6 +33,7 @@
         <Grid
             x:Name="PART_ViewerWrapper"
             Grid.Row="1"
+            Grid.Column="2"
             RowDefinitions="*, Auto">
             <Border Background="{DynamicResource IG_ViewerBackgroundBrush}">
                 <viewer:ViewerControl
@@ -74,21 +76,24 @@
         <!--  Gallery  -->
         <ui:GalleryControl
             x:Name="PART_Gallery"
-            Grid.Row="2"
+            Grid.Row="1"
+            Grid.Column="0"
             Background="{DynamicResource IG_ThemeGalleryBackgroundBrush}"
             IsContentVisible="{CompiledBinding ShowGallery, Source={x:Static cm:Core.Config}}"
             ItemsSource="{CompiledBinding Items, Source={x:Static cm:Core.Photos}}"
-            ViewMode="FilmStrip"
+            ItemTooltipPlacement="Pointer"
+            ViewMode="Gallery"
             ZIndex="80" />
 
 
         <ui:PhGridSplitter
             x:Name="PART_GalleryResizer"
-            Grid.Row="3"
+            Grid.Row="1"
+            Grid.Column="1"
             CornerRadius="1"
             DragCompleted="PART_GalleryResizer_DragCompleted"
             Focusable="False"
-            IsVisible="False"
+            IsVisible="True"
             ResizeDirection="Columns" />
 
     </Grid>

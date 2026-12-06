@@ -225,7 +225,7 @@
                     MinHeight="70"
                     HorizontalAlignment="Left"
                     AcceptsReturn="True"
-                    FontFamily="{x:Static types:Const.FONT_CODE}"
+                    FontFamily="{x:Static types:Const.FONT_CODE_FAMILY}"
                     TextWrapping="Wrap" />
                 <ui:PhButton
                     x:Name="PART_ResetImageInfoTags"
@@ -237,7 +237,7 @@
                     x:Name="PART_AvailableTags"
                     MaxWidth="{StaticResource LayoutSectionWidth}"
                     HorizontalAlignment="Left"
-                    FontFamily="{x:Static types:Const.FONT_CODE}"
+                    FontFamily="{x:Static types:Const.FONT_CODE_FAMILY}"
                     FontSize="{x:Static types:Const.FONT_SIZE_SMALL}"
                     Opacity="0.7"
                     TextWrapping="Wrap" />

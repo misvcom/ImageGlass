@@ -367,13 +367,13 @@ public partial class LayoutSettingsView : SettingsPageView
 
 
     /// <summary>
-    /// Gets the staged position of a control, applying defaults (toolbar=top, gallery=bottom) and
+    /// Gets the staged position of a control, applying defaults (toolbar=top, gallery=left) and
     /// clamping the toolbar away from the left/right edges it cannot occupy.
     /// </summary>
     private LayoutPosition GetPosition(LayoutControl control)
     {
         var layout = VM.GetValue(ConfigId.Layout, new Dictionary<LayoutControl, LayoutPosition>());
-        var defaultPos = control == LayoutControl.Toolbar ? LayoutPosition.Top : LayoutPosition.Bottom;
+        var defaultPos = control == LayoutControl.Toolbar ? LayoutPosition.Top : LayoutPosition.Left;
         var pos = layout.TryGetValue(control, out var p) ? p : defaultPos;
 
         if (control == LayoutControl.Toolbar && pos is LayoutPosition.Left or LayoutPosition.Right)

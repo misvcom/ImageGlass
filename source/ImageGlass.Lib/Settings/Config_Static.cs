@@ -1155,7 +1155,7 @@ public partial class Config
     {
         var defaultPos = control == LayoutControl.Toolbar
             ? LayoutPosition.Top
-            : LayoutPosition.Bottom;
+            : LayoutPosition.Left;
 
 
         // 1. read control's layouts from setting

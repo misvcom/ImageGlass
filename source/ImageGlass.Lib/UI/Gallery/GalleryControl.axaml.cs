@@ -39,9 +39,23 @@ public partial class GalleryControl : PhControl
 {
     private const int TOOLTIP_RESUME_DELAY_MS = 250;
 
+    // Ctrl/Cmd + wheel thumbnail scaling, same bounds as the settings slider
+    private const uint THUMBNAIL_SIZE_MIN = 10;
+    private const uint THUMBNAIL_SIZE_MAX = 1000;
+    private const uint THUMBNAIL_SIZE_STEP = 10;
+
+    // thumbnail reload waits for the size to settle, then reloads once
+    private const int THUMBNAIL_RELOAD_DELAY_MS = 200;
+
     private CancellationTokenSource? _cancelScrollAnimation;
     private ScrollViewer? _cachedScrollViewerEl;
+    private DispatcherTimer? _thumbnailReloadTimer;
     private DispatcherTimer? _tooltipResumeTimer;
+
+    // fractional wheel/touchpad deltas carried over between thumbnail scaling gestures
+    private double _thumbnailSizeWheelDelta;
+
+
     public static readonly Thickness GalleryItemMargin = new(1);
     public static readonly Thickness GalleryPadding = new(4, 4, 4, 8);
 
@@ -144,6 +158,7 @@ public partial class GalleryControl : PhControl
         base.OnUnloaded(e);
 
         _cachedScrollViewerEl = null;
+        _thumbnailReloadTimer?.Stop();
         Core.Config.PropertyChanged -= Config_PropertyChanged;
     }
 
@@ -177,7 +192,10 @@ public partial class GalleryControl : PhControl
         {
             RaisePropertyChanged(MinContentSizeProperty, default, MinContentSize);
             UpdateReservedSize();
-            RefreshRealizedThumbnails();
+
+            // a slider drag or Ctrl+wheel changes the size many times per second; only the
+            // settled value is worth regenerating thumbnails for
+            RestartThumbnailReload();
         }
     }
 
@@ -191,6 +209,14 @@ public partial class GalleryControl : PhControl
     private void GalleryControl_PointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         if (e.Delta.X == 0 && e.Delta.Y == 0) return;
+
+        // Ctrl/Cmd + wheel over the gallery scales the thumbnails instead of scrolling
+        if (e.KeyModifiers.HasFlag(Hotkey.Ctrl))
+        {
+            AdjustThumbnailSize(e.Delta.Y != 0 ? e.Delta.Y : e.Delta.X);
+            e.Handled = true;
+            return;
+        }
 
         var svEl = FindScrollViewer();
         if (svEl is null) return;
@@ -282,6 +308,25 @@ public partial class GalleryControl : PhControl
 
 
     /// <summary>
+    /// Reloads the realized thumbnails once the thumbnail size stops changing.
+    /// </summary>
+    private void RestartThumbnailReload()
+    {
+        _thumbnailReloadTimer ??= new DispatcherTimer(
+            TimeSpan.FromMilliseconds(THUMBNAIL_RELOAD_DELAY_MS),
+            DispatcherPriority.Background,
+            (_, _) =>
+            {
+                _thumbnailReloadTimer?.Stop();
+                RefreshRealizedThumbnails();
+            });
+
+        _thumbnailReloadTimer.Stop();
+        _thumbnailReloadTimer.Start();
+    }
+
+
+    /// <summary>
     /// Hides item tooltips until scrolling stops, else Avalonia opens a popup for every item passing under the pointer.
     /// </summary>
     private void SuspendItemTooltips()
@@ -328,6 +373,27 @@ public partial class GalleryControl : PhControl
             _cancelScrollAnimation?.Cancel();
             svEl.Offset = targetOffset;
         }
+    }
+
+
+    /// <summary>
+    /// Grows or shrinks the thumbnails by whole wheel notches; fractional deltas from a touchpad
+    /// are accumulated so the size still changes at a usable pace.
+    /// </summary>
+    private void AdjustThumbnailSize(double delta)
+    {
+        _thumbnailSizeWheelDelta += delta;
+
+        var steps = (int)_thumbnailSizeWheelDelta;
+        if (steps == 0) return;
+        _thumbnailSizeWheelDelta -= steps;
+
+        var current = (int)Core.Config.ThumbnailSize;
+        var next = Math.Clamp(current + (steps * (int)THUMBNAIL_SIZE_STEP),
+            (int)THUMBNAIL_SIZE_MIN, (int)THUMBNAIL_SIZE_MAX);
+        if (next == current) return;
+
+        Core.Config.ThumbnailSize = (uint)next;
     }
 
 
