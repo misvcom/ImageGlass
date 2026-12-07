@@ -12,12 +12,13 @@
     x:Name="Root">
     <Grid RowDefinitions="Auto, *">
 
-        <!--  Folder browser: path bar (up / path / browse)  -->
+        <!--  Folder browser: path bar (up / path / browse), currently hidden  -->
         <Grid
             Grid.Row="0"
             Margin="6,6,6,2"
             ColumnDefinitions="Auto, *, Auto"
-            ColumnSpacing="2">
+            ColumnSpacing="2"
+            IsVisible="False">
 
             <!--  up: a chevron down flipped vertically  -->
             <ui:PhButton

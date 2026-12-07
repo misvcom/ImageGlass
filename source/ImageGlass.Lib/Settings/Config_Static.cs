@@ -181,17 +181,6 @@ public partial class Config
     [JsonIgnore]
     public static ReadOnlyCollection<ToolbarItemModel> DefaultToolbarItems =>
     [
-        // open file
-        new() {
-            Id = $"Btn_{nameof(IgThemeIcon.OpenFile) }",
-            Image = nameof(IgThemeIcon.OpenFile),
-            Text = Lang.KeysMap[LangId.Menu_MnuOpenFile],
-            Alignment = ToolbarItemAlignment.Right,
-            OnClick = new(LangId.Menu_MnuOpenFile, API.IG_OpenFile),
-        },
-
-
-
         // view previous
         new() {
             Id = $"Btn_{nameof(IgThemeIcon.ViewPreviousImage)}",
