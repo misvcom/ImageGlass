@@ -875,7 +875,15 @@ public partial class MainWindowView : PhControl
             && BHelper.CheckPath(Core.Config.LastSeenImagePath) == PathType.File)
         {
             pathToLoad = Core.Config.LastSeenImagePath;
+
+            // the welcome image lives beside the binary, it is not a photo the user opened:
+            // restoring it would bring the app directory into the gallery folder browser
+            if (IsAppDirPath(pathToLoad)) pathToLoad = string.Empty;
         }
+
+        // restore the folder selected last time, else the default directory: the gallery starts
+        // in a user folder even when the welcome image is enabled
+        if (string.IsNullOrEmpty(pathToLoad)) pathToLoad = GetStartupFolder();
 
         // check for Welcome image
         if (string.IsNullOrEmpty(pathToLoad))
@@ -891,7 +899,7 @@ public partial class MainWindowView : PhControl
         }
 
         // a non-built-in type may need a codec plugin still loading; wait for discovery
-        var ext = Path.GetExtension(pathToLoad);
+        var ext = BHelper.CheckPath(pathToLoad) == PathType.File ? Path.GetExtension(pathToLoad) : string.Empty;
         if (!string.IsNullOrEmpty(ext)
             && !Config.DefaultFileFormats.Contains(ext, StringComparer.OrdinalIgnoreCase))
         {
@@ -904,6 +912,38 @@ public partial class MainWindowView : PhControl
         // start loading path with the foreground shell
         PrepareLoadPhotoList([pathToLoad],
             currentFilePath: null, disposeForegroundShell: false, reloadInitPhoto: true);
+    }
+
+
+    /// <summary>
+    /// Checks whether the path is located in the app directory, which only holds built-in
+    /// files such as the welcome image.
+    /// </summary>
+    private static bool IsAppDirPath(string? path)
+    {
+        return BHelper.IsPathContainedIn(path, BHelper.BaseDir());
+    }
+
+
+    /// <summary>
+    /// Gets the folder to restore at startup: the folder selected last time in the gallery
+    /// folder browser, else the default directory. The folder must still exist and stay inside
+    /// the default directory when one is set.
+    /// </summary>
+    private static string? GetStartupFolder()
+    {
+        var rootDir = Core.Config.DefaultDirectoryRoot;
+
+        var lastDir = Core.Config.LastSelectedFolder;
+        if (!string.IsNullOrEmpty(lastDir)
+            && Directory.Exists(lastDir)
+            && !IsAppDirPath(lastDir)
+            && (rootDir is null || BHelper.IsPathContainedIn(lastDir, rootDir)))
+        {
+            return lastDir;
+        }
+
+        return rootDir is not null && Directory.Exists(rootDir) ? rootDir : null;
     }
 
 

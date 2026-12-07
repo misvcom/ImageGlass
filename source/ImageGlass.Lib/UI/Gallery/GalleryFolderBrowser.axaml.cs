@@ -177,7 +177,20 @@ public partial class GalleryFolderBrowser : PhControl
             dir = string.IsNullOrEmpty(filePath) ? null : Path.GetDirectoryName(filePath);
         }
 
-        return string.IsNullOrEmpty(dir) || !Directory.Exists(dir) ? null : dir;
+        // the app directory holds built-in files such as the welcome image, never a photo folder
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir) || IsAppDirPath(dir)) return null;
+
+        return dir;
+    }
+
+
+    /// <summary>
+    /// Checks whether the path is located in the app directory, which only holds built-in files
+    /// such as the welcome image.
+    /// </summary>
+    private static bool IsAppDirPath(string? path)
+    {
+        return BHelper.IsPathContainedIn(path, BHelper.BaseDir());
     }
 
 
@@ -190,7 +203,10 @@ public partial class GalleryFolderBrowser : PhControl
     {
         // the folder selected last time, when it survived and stays reachable
         var lastDir = Core.Config.LastSelectedFolder;
-        if (!string.IsNullOrEmpty(lastDir) && Directory.Exists(lastDir) && IsBrowsable(lastDir))
+        if (!string.IsNullOrEmpty(lastDir)
+            && Directory.Exists(lastDir)
+            && !IsAppDirPath(lastDir)
+            && IsBrowsable(lastDir))
         {
             return lastDir;
         }
