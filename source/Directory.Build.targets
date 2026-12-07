@@ -54,6 +54,32 @@ if (!System.IO.File.Exists(OutputPath) || System.IO.File.ReadAllText(OutputPath)
   </UsingTask>
 
 
+  <!--
+    Dev/publish builds have no packing step: sync the shared app assets (lang packs, themes, credits,
+    transitions, ext icons) next to the executable, where they are read at runtime. Skipping unchanged
+    files keeps an incremental build cheap.
+  -->
+  <ItemGroup Condition="('$(OutputType)' == 'WinExe' OR '$(OutputType)' == 'Exe') And Exists('$(MSBuildThisFileDirectory)__assets/__app')">
+    <_IgAppAsset Include="$(MSBuildThisFileDirectory)__assets/__app/**/*" />
+  </ItemGroup>
+
+  <Target Name="CopyAppAssetsToOutput"
+          AfterTargets="Build"
+          Condition="'@(_IgAppAsset)' != ''">
+    <Copy SourceFiles="@(_IgAppAsset)"
+          DestinationFiles="@(_IgAppAsset->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="CopyAppAssetsToPublishOutput"
+          AfterTargets="Publish"
+          Condition="'@(_IgAppAsset)' != '' and '$(PublishDir)' != ''">
+    <Copy SourceFiles="@(_IgAppAsset)"
+          DestinationFiles="@(_IgAppAsset->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+
   <!-- Generate AppBuildInfo.g.cs -->
   <Target Name="GenerateAppBuildInfo"
           BeforeTargets="CoreCompile"
