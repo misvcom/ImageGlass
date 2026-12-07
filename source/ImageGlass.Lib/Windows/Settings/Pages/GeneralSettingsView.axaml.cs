@@ -17,13 +17,16 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using ImageGlass.Common.Localization;
 using ImageGlass.Common.ServiceProviders;
 using ImageGlass.Common.ServiceProviders.Update;
+using ImageGlass.Common.Types;
 using ImageGlass.UI.Windowing;
 using ImageGlass.Windows;
 using System;
 using System.IO;
+using System.Linq;
 
 namespace ImageGlass.Common.Windows;
 
@@ -64,6 +67,9 @@ public partial class GeneralSettingsView : SettingsPageView
         BindLink(PART_GetHelp, LangId._GetHelp, OpenHelpDocs);
         BindLink(PART_ResetSettings, LangId.Settings_ResetSettings, ShowQuickSetup);
 
+        // Folders
+        BuildDefaultDirectory();
+
         // Startup
         BindToggle(PART_WelcomeImage, ConfigId.EnableWelcomeImage,
             LangId.Settings_EnableWelcomeImage, LangId.Settings_Startup);
@@ -92,6 +98,109 @@ public partial class GeneralSettingsView : SettingsPageView
         // Others
         BindIntInput(PART_MsgDuration, ConfigId.InAppMessageDuration,
             LangId.Settings_InAppMessageDuration, LangId.Settings_Others);
+    }
+
+
+    /// <summary>
+    /// Binds the default directory box and its browse button.
+    /// </summary>
+    private void BuildDefaultDirectory()
+    {
+        SetLocalizedText(PART_BrowseDefaultDirectory, LangId._Browse);
+
+        PART_DefaultDirectory.Text = VM.GetValue(ConfigId.DefaultDirectory, string.Empty);
+        PART_DefaultDirectory.TextChanged += (_, _) => StageDefaultDirectory();
+        PART_DefaultDirectory.LostFocus += (_, _) => ValidateDefaultDirectory();
+        PART_BrowseDefaultDirectory.Click += (_, _) => BrowseDefaultDirectoryAsync();
+
+        RegisterSearchKey(PART_DefaultDirectory, LangId.Settings_DefaultDirectory,
+            ConfigId.DefaultDirectory, LangId.Settings_Folders);
+        DisableIfLocked(ConfigId.DefaultDirectory, PART_DefaultDirectory, PART_BrowseDefaultDirectory);
+    }
+
+
+    /// <summary>
+    /// Stages the typed folder; an unusable value keeps the previously staged one and is
+    /// reported when the box loses focus, so typing never saves a folder that cannot be opened.
+    /// </summary>
+    private void StageDefaultDirectory()
+    {
+        var text = PART_DefaultDirectory.Text?.Trim() ?? string.Empty;
+        if (text.Length == 0)
+        {
+            VM.SetValue(ConfigId.DefaultDirectory, string.Empty);
+            return;
+        }
+
+        if (TryNormalizeFolder(text, out var dir)) VM.SetValue(ConfigId.DefaultDirectory, dir);
+    }
+
+
+    /// <summary>
+    /// Reports the typed folder when it cannot be used as the browsing root.
+    /// </summary>
+    private void ValidateDefaultDirectory()
+    {
+        var text = PART_DefaultDirectory.Text?.Trim() ?? string.Empty;
+        if (text.Length == 0 || TryNormalizeFolder(text, out _)) return;
+
+        DataValidationErrors.SetError(PART_DefaultDirectory,
+            new ValidationException(Core.Lang[LangId._Validation_FolderPath]));
+    }
+
+
+    /// <summary>
+    /// Resolves a typed folder to its full path, failing when it is not an existing absolute folder.
+    /// </summary>
+    private static bool TryNormalizeFolder(string text, out string dir)
+    {
+        dir = string.Empty;
+
+        try
+        {
+            if (!Path.IsPathFullyQualified(text)) return false;
+            dir = Path.GetFullPath(text);
+        }
+        catch
+        {
+            return false;
+        }
+
+        return Directory.Exists(dir);
+    }
+
+
+    /// <summary>
+    /// Picks the default directory from the system folder dialog.
+    /// </summary>
+    private async void BrowseDefaultDirectoryAsync()
+    {
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(this);
+            if (topLevel is null) return;
+
+            var current = VM.GetValue(ConfigId.DefaultDirectory, string.Empty);
+            var startFolder = string.IsNullOrEmpty(current)
+                ? null
+                : await topLevel.StorageProvider.TryGetFolderFromPathAsync(current);
+
+            var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                AllowMultiple = false,
+                SuggestedStartLocation = startFolder,
+            });
+
+            var dir = folders?.ElementAtOrDefault(0)?.TryGetLocalPath();
+            if (string.IsNullOrEmpty(dir)) return;
+
+            PART_DefaultDirectory.Text = dir;
+            VM.SetValue(ConfigId.DefaultDirectory, dir);
+        }
+        catch
+        {
+            // an async void handler must never reach the unhandled-error dialog
+        }
     }
 
 

@@ -561,6 +561,7 @@ public class Lang
         new(LangId._Validation_FilePathValueOnly, "Invalid file path"),
         new(LangId._Validation_FileExtensionValueOnly, "Must be a single file extension (e.g. .psd)"),
         new(LangId._Validation_FileExtensionsValueOnly, "Must be file extensions separated by ';' (e.g. .jpg;.png)"),
+        new(LangId._Validation_FolderPath, "Enter an existing absolute folder path"), //v10.1
 
         // print options
         new(LangId._PrintOrientation_Auto, "Auto" ), //v10.0
@@ -603,6 +604,7 @@ public class Lang
         new(LangId._PlayMotionVideo, "Play motion video"), //v10.0
         new(LangId._FolderBrowserParent, "Go to parent folder"), //v10.1
         new(LangId._FolderBrowserThisPc, "This PC"), //v10.1
+        new(LangId._FolderOutsideDefaultDirectory, "This folder is outside the default directory. Choose a folder inside it and try again."), //v10.1
 
         // about
         new(LangId._Slogan, "A Fast, Seamless Photo Viewer"),
@@ -977,6 +979,11 @@ public class Lang
         new(LangId.Settings_StartupDir, "Startup location"),
         new(LangId.Settings_ConfigDir, "Configuration location"),
         new(LangId.Settings_UserConfigFile, "User settings file (igconfig.json)"),
+
+        // General > Folders
+        new(LangId.Settings_Folders, "Folders"), //v10.1
+        new(LangId.Settings_DefaultDirectory, "Default directory"), //v10.1
+        new(LangId.Settings_DefaultDirectory_Description, "When set, only folders inside it can be browsed and opened. Leave it empty to allow any folder."), //v10.1
 
         // General > Startup
         new(LangId.Settings_Startup, "Startup"),

@@ -1,0 +1,66 @@
+<ui:PhControl
+    x:Class="ImageGlass.UI.GalleryFolderBrowser"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="using:ImageGlass.UI"
+    mc:Ignorable="d"
+    d:DesignHeight="170"
+    d:DesignWidth="260"
+    x:DataType="ui:GalleryFolderBrowser"
+    x:Name="Root">
+    <Grid RowDefinitions="Auto, *">
+
+        <!--  Folder browser: path bar (up / path / browse)  -->
+        <Grid
+            Grid.Row="0"
+            Margin="6,6,6,2"
+            ColumnDefinitions="Auto, *, Auto"
+            ColumnSpacing="2">
+
+            <!--  up: a chevron down flipped vertically  -->
+            <ui:PhButton
+                x:Name="PART_BtnUp"
+                Grid.Column="0"
+                Width="24"
+                Height="24"
+                Padding="0"
+                Focusable="False"
+                IconData="{StaticResource IconChevronDown}"
+                RenderTransform="rotate(180deg)"
+                Variant="Link"
+                Click="PART_BtnUp_Click" />
+
+            <TextBlock
+                x:Name="PART_PathText"
+                Grid.Column="1"
+                Margin="3,0"
+                VerticalAlignment="Center"
+                FontSize="12"
+                TextTrimming="CharacterEllipsis" />
+
+            <ui:PhButton
+                x:Name="PART_BtnBrowse"
+                Grid.Column="2"
+                Width="24"
+                Height="24"
+                Padding="0"
+                Focusable="False"
+                IconData="{StaticResource IconFolderOpen}"
+                Variant="Link"
+                Click="PART_BtnBrowse_Click" />
+        </Grid>
+
+
+        <!--  Folder browser: folder tree  -->
+        <TreeView
+            x:Name="PART_Tree"
+            Grid.Row="1"
+            Padding="2,0,2,6"
+            Background="Transparent"
+            BorderThickness="0"
+            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+            SelectionMode="Single" />
+    </Grid>
+</ui:PhControl>

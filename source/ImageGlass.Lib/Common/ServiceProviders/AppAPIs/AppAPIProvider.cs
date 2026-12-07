@@ -242,10 +242,32 @@ public partial class AppAPIProvider
     /// </summary>
     public async Task IG_OpenFolderAsync()
     {
-        var dirs = await App.MainWindow.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions());
+        var rootDir = Core.Config.DefaultDirectoryRoot;
+
+        var startDir = rootDir is null
+            ? null
+            : await App.MainWindow.StorageProvider.TryGetFolderFromPathAsync(rootDir);
+
+        var dirs = await App.MainWindow.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            SuggestedStartLocation = startDir,
+        });
 
         var dir = dirs?.ElementAtOrDefault(0);
         var dirPath = dir?.TryGetLocalPath();
+        if (string.IsNullOrEmpty(dirPath)) return;
+
+        // the picker is free to leave its start folder, so the answer itself is checked
+        if (rootDir is not null && !BHelper.IsPathContainedIn(dirPath, rootDir))
+        {
+            _ = ModalWindow.ShowErrorAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Settings_DefaultDirectory],
+                Description = Core.Lang[LangId._FolderOutsideDefaultDirectory],
+                Details = rootDir,
+            });
+            return;
+        }
 
         IG_OpenPath(dirPath);
     }

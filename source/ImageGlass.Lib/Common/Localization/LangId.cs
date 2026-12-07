@@ -121,6 +121,7 @@ public enum LangId
     _Validation_FilePathValueOnly,
     _Validation_FileExtensionValueOnly,
     _Validation_FileExtensionsValueOnly,
+    _Validation_FolderPath,
 
     // print options
     _PrintOrientation_Auto,
@@ -163,6 +164,7 @@ public enum LangId
     _PlayMotionVideo,
     _FolderBrowserParent,
     _FolderBrowserThisPc,
+    _FolderOutsideDefaultDirectory,
 
     // about
     _Slogan,
@@ -536,6 +538,11 @@ public enum LangId
     Settings_StartupDir,
     Settings_ConfigDir,
     Settings_UserConfigFile,
+
+    // General > Folders
+    Settings_Folders,
+    Settings_DefaultDirectory,
+    Settings_DefaultDirectory_Description,
 
     // General > Startup
     Settings_Startup,

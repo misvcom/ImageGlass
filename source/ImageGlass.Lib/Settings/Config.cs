@@ -29,6 +29,7 @@ using ImageGlass.UI.Viewer.Transitions;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -837,6 +838,40 @@ public partial class Config : PhReactive
     {
         get => Get(ConfigId.Language, "English");
         set => Set(ConfigId.Language, value);
+    }
+
+    /// <summary>
+    /// Gets, sets the default directory that bounds folder browsing: every folder picker can only
+    /// reach this folder and its descendants. Empty means no restriction.
+    /// </summary>
+    public string DefaultDirectory
+    {
+        get => Get(ConfigId.DefaultDirectory, string.Empty);
+        set => Set(ConfigId.DefaultDirectory, value);
+    }
+
+    /// <summary>
+    /// Gets the normalized <see cref="DefaultDirectory"/> used as the browsing root, or <c>null</c>
+    /// when browsing is unrestricted.
+    /// </summary>
+    [JsonIgnore]
+    public string? DefaultDirectoryRoot
+    {
+        get
+        {
+            var dir = DefaultDirectory.Trim();
+            if (dir.Length == 0) return null;
+
+            try
+            {
+                return Path.GetFullPath(dir);
+            }
+            catch
+            {
+                // fail closed: a malformed value must not silently lift the restriction
+                return dir;
+            }
+        }
     }
 
     #endregion

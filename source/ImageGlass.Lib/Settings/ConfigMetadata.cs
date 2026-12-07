@@ -118,6 +118,7 @@ public enum ConfigId
     UpdateSkippedVersion,
     UpdatePendingVersion,
     ColorProfile,
+    DefaultDirectory,
     LastSeenImagePath,
     LastOpenedTool,
     LastOpenedSetting,
