@@ -165,6 +165,7 @@ public enum LangId
     _FolderBrowserParent,
     _FolderBrowserThisPc,
     _FolderOutsideDefaultDirectory,
+    _OutputDirectoryNotSet,
 
     // about
     _Slogan,
@@ -300,6 +301,15 @@ public enum LangId
     Menu_MnuMoveToRecycleBin_Description,
     Menu_MnuDeleteFromHardDisk,
     Menu_MnuDeleteFromHardDisk_Description,
+    Menu_MnuCopyToOutputFolder,
+    Menu_MnuCopyToOutputFolder_Success,
+    Menu_MnuOpenOutputFolderToday,
+    Menu_MnuClearOutputFolder,
+    Menu_MnuClearOutputFolder_Description,
+    Menu_MnuClearOutputFolder_Success,
+    Menu_MnuCopyOutputFileList,
+    Menu_MnuCopyOutputFileList_Success,
+    Menu_MnuCopyOutputFileList_Empty,
 
     #endregion // Main Menu > File
 
@@ -543,6 +553,8 @@ public enum LangId
     Settings_Folders,
     Settings_DefaultDirectory,
     Settings_DefaultDirectory_Description,
+    Settings_OutputDirectory,
+    Settings_OutputDirectory_Description,
 
     // General > Startup
     Settings_Startup,

@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -22,6 +22,7 @@ using ImageGlass.Common.Localization;
 using ImageGlass.Common.ServiceProviders;
 using ImageGlass.Common.ServiceProviders.Update;
 using ImageGlass.Common.Types;
+using ImageGlass.UI;
 using ImageGlass.UI.Windowing;
 using ImageGlass.Windows;
 using System;
@@ -68,7 +69,10 @@ public partial class GeneralSettingsView : SettingsPageView
         BindLink(PART_ResetSettings, LangId.Settings_ResetSettings, ShowQuickSetup);
 
         // Folders
-        BuildDefaultDirectory();
+        BuildFolderSetting(PART_DefaultDirectory, PART_BrowseDefaultDirectory,
+            ConfigId.DefaultDirectory, LangId.Settings_DefaultDirectory);
+        BuildFolderSetting(PART_OutputDirectory, PART_BrowseOutputDirectory,
+            ConfigId.OutputDirectory, LangId.Settings_OutputDirectory);
 
         // Startup
         BindToggle(PART_WelcomeImage, ConfigId.EnableWelcomeImage,
@@ -102,20 +106,19 @@ public partial class GeneralSettingsView : SettingsPageView
 
 
     /// <summary>
-    /// Binds the default directory box and its browse button.
+    /// Binds a folder box and its browse button.
     /// </summary>
-    private void BuildDefaultDirectory()
+    private void BuildFolderSetting(PhTextBox box, PhButton browseButton, ConfigId id, LangId label)
     {
-        SetLocalizedText(PART_BrowseDefaultDirectory, LangId._Browse);
+        SetLocalizedText(browseButton, LangId._Browse);
 
-        PART_DefaultDirectory.Text = VM.GetValue(ConfigId.DefaultDirectory, string.Empty);
-        PART_DefaultDirectory.TextChanged += (_, _) => StageDefaultDirectory();
-        PART_DefaultDirectory.LostFocus += (_, _) => ValidateDefaultDirectory();
-        PART_BrowseDefaultDirectory.Click += (_, _) => BrowseDefaultDirectoryAsync();
+        box.Text = VM.GetValue(id, string.Empty);
+        box.TextChanged += (_, _) => StageFolder(box, id);
+        box.LostFocus += (_, _) => ValidateFolder(box);
+        browseButton.Click += (_, _) => BrowseFolderAsync(box, id);
 
-        RegisterSearchKey(PART_DefaultDirectory, LangId.Settings_DefaultDirectory,
-            ConfigId.DefaultDirectory, LangId.Settings_Folders);
-        DisableIfLocked(ConfigId.DefaultDirectory, PART_DefaultDirectory, PART_BrowseDefaultDirectory);
+        RegisterSearchKey(box, label, id, LangId.Settings_Folders);
+        DisableIfLocked(id, box, browseButton);
     }
 
 
@@ -123,28 +126,28 @@ public partial class GeneralSettingsView : SettingsPageView
     /// Stages the typed folder; an unusable value keeps the previously staged one and is
     /// reported when the box loses focus, so typing never saves a folder that cannot be opened.
     /// </summary>
-    private void StageDefaultDirectory()
+    private void StageFolder(PhTextBox box, ConfigId id)
     {
-        var text = PART_DefaultDirectory.Text?.Trim() ?? string.Empty;
+        var text = box.Text?.Trim() ?? string.Empty;
         if (text.Length == 0)
         {
-            VM.SetValue(ConfigId.DefaultDirectory, string.Empty);
+            VM.SetValue(id, string.Empty);
             return;
         }
 
-        if (TryNormalizeFolder(text, out var dir)) VM.SetValue(ConfigId.DefaultDirectory, dir);
+        if (TryNormalizeFolder(text, out var dir)) VM.SetValue(id, dir);
     }
 
 
     /// <summary>
-    /// Reports the typed folder when it cannot be used as the browsing root.
+    /// Reports the typed folder when it cannot be used.
     /// </summary>
-    private void ValidateDefaultDirectory()
+    private void ValidateFolder(PhTextBox box)
     {
-        var text = PART_DefaultDirectory.Text?.Trim() ?? string.Empty;
+        var text = box.Text?.Trim() ?? string.Empty;
         if (text.Length == 0 || TryNormalizeFolder(text, out _)) return;
 
-        DataValidationErrors.SetError(PART_DefaultDirectory,
+        DataValidationErrors.SetError(box,
             new ValidationException(Core.Lang[LangId._Validation_FolderPath]));
     }
 
@@ -171,16 +174,16 @@ public partial class GeneralSettingsView : SettingsPageView
 
 
     /// <summary>
-    /// Picks the default directory from the system folder dialog.
+    /// Picks the folder from the system folder dialog.
     /// </summary>
-    private async void BrowseDefaultDirectoryAsync()
+    private async void BrowseFolderAsync(PhTextBox box, ConfigId id)
     {
         try
         {
             var topLevel = TopLevel.GetTopLevel(this);
             if (topLevel is null) return;
 
-            var current = VM.GetValue(ConfigId.DefaultDirectory, string.Empty);
+            var current = VM.GetValue(id, string.Empty);
             var startFolder = string.IsNullOrEmpty(current)
                 ? null
                 : await topLevel.StorageProvider.TryGetFolderFromPathAsync(current);
@@ -194,8 +197,8 @@ public partial class GeneralSettingsView : SettingsPageView
             var dir = folders?.ElementAtOrDefault(0)?.TryGetLocalPath();
             if (string.IsNullOrEmpty(dir)) return;
 
-            PART_DefaultDirectory.Text = dir;
-            VM.SetValue(ConfigId.DefaultDirectory, dir);
+            box.Text = dir;
+            VM.SetValue(id, dir);
         }
         catch
         {

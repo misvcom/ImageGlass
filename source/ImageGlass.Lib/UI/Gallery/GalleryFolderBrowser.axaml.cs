@@ -18,6 +18,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -80,6 +81,10 @@ public partial class GalleryFolderBrowser : PhControl
     public GalleryFolderBrowser()
     {
         InitializeComponent();
+
+        // the arrow keys browse the gallery instead of the tree: the tree's own keyboard
+        // navigation would move the selection, which opens that folder
+        PART_Tree.AddHandler(KeyDownEvent, PART_Tree_KeyDown, RoutingStrategies.Tunnel);
     }
 
 
@@ -102,7 +107,8 @@ public partial class GalleryFolderBrowser : PhControl
             BuildTree();
         }
 
-        // show the folder of the loaded photos, without starting a load
+        // show the folder of the loaded photos, else the one selected last time (or the
+        // default directory), without starting a load
         _currentDir = GetInitialDir();
         UpdatePathText();
         _ = SelectFolderAsync(_currentDir);
@@ -152,6 +158,7 @@ public partial class GalleryFolderBrowser : PhControl
         if (string.IsNullOrEmpty(dir) || IsSamePath(dir, _currentDir) || !IsBrowsable(dir)) return;
 
         _currentDir = dir;
+        SaveLastSelectedFolder(dir);
         UpdatePathText();
         _ = SelectFolderAsync(dir);
     }
@@ -175,31 +182,23 @@ public partial class GalleryFolderBrowser : PhControl
 
 
     /// <summary>
-    /// Gets the folder to start from when no photo is opened.
+    /// Gets the folder to show when no photo is opened: the folder selected in the previous
+    /// session while it is still reachable, else the default directory. No other location is
+    /// guessed, so an empty result leaves the browser empty.
     /// </summary>
     private string? GetFallbackDir()
     {
-        // the restricted root is always reachable, so it is the best starting point
+        // the folder selected last time, when it survived and stays reachable
+        var lastDir = Core.Config.LastSelectedFolder;
+        if (!string.IsNullOrEmpty(lastDir) && Directory.Exists(lastDir) && IsBrowsable(lastDir))
+        {
+            return lastDir;
+        }
+
+        // the restricted root is always reachable, so it is the next best starting point
         if (_browsingRoot is not null) return _browsingRoot;
 
-        string[] candidates =
-        [
-            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-        ];
-
-        foreach (var dir in candidates)
-        {
-            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) return dir;
-        }
-
-        if (OperatingSystem.IsWindows())
-        {
-            try { return Environment.GetLogicalDrives().FirstOrDefault(); }
-            catch { return null; }
-        }
-
-        return Directory.Exists("/") ? "/" : null;
+        return null;
     }
 
     #endregion // Photo Sync
@@ -240,7 +239,8 @@ public partial class GalleryFolderBrowser : PhControl
 
 
     /// <summary>
-    /// Gets the folder to show: the folder of the loaded photos when reachable, else the fallback.
+    /// Gets the folder to show: the folder of the loaded photos when reachable, else the folder
+    /// selected last time, else the default directory.
     /// </summary>
     private string? GetInitialDir()
     {
@@ -277,6 +277,29 @@ public partial class GalleryFolderBrowser : PhControl
 
     #region Control Events
 
+    /// <summary>
+    /// Switches the displayed photo with the arrow keys, and keeps the folder tree selection
+    /// where it is. Runs before the tree's own keyboard navigation, so the keys never open
+    /// the folder next to the selected one.
+    /// </summary>
+    private void PART_Tree_KeyDown(object? sender, KeyEventArgs e)
+    {
+        // a modified arrow keeps its app hotkey (Ctrl: frames, Alt: panning)
+        if (e.KeyModifiers != KeyModifiers.None) return;
+
+        var api = e.Key switch
+        {
+            Key.Left or Key.Up => API.IG_ViewPrevious,
+            Key.Right or Key.Down => API.IG_ViewNext,
+            _ => (API?)null,
+        };
+        if (api is null) return;
+
+        e.Handled = true;
+        _ = Core.API.RunApiAsync(api.Value);
+    }
+
+
     private void Node_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != TreeViewItem.IsSelectedProperty || e.NewValue is not true) return;
@@ -297,6 +320,7 @@ public partial class GalleryFolderBrowser : PhControl
 
         // load the photos of the selected folder, like File > Open folder
         _currentDir = node.FullPath;
+        SaveLastSelectedFolder(node.FullPath);
         UpdatePathText();
 
         FolderActivated?.Invoke(this, new GalleryFolderEventArgs(node.FullPath));
@@ -325,6 +349,7 @@ public partial class GalleryFolderBrowser : PhControl
 
         // load the photos first, the tree update takes longer
         _currentDir = parentDir;
+        SaveLastSelectedFolder(parentDir);
         UpdatePathText();
 
         FolderActivated?.Invoke(this, new GalleryFolderEventArgs(parentDir));
@@ -605,10 +630,20 @@ public partial class GalleryFolderBrowser : PhControl
 
     private void UpdatePathText()
     {
-        var text = _currentDir ?? Core.Lang[LangId._FolderBrowserThisPc];
+        // empty when no folder is selected, or none could be restored
+        var text = _currentDir ?? string.Empty;
 
         PART_PathText.Text = text;
         ToolTip.SetTip(PART_PathText, text);
+    }
+
+
+    /// <summary>
+    /// Remembers the selected folder, restored on the next launch.
+    /// </summary>
+    private static void SaveLastSelectedFolder(string dir)
+    {
+        Core.Config.LastSelectedFolder = dir;
     }
 
 

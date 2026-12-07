@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -390,14 +390,20 @@ public partial class AppAPIProvider
         IStorageFolder? initSaveDir = null;
 
 
-        // 1. get dest file name
+        // 1. get dest file name, the output directory wins when it is set
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (outputDir is not null)
+        {
+            initSaveDir = await App.MainWindow.StorageProvider.TryGetFolderFromPathAsync(outputDir);
+        }
+
         if (Core.ClipboardImage is null)
         {
             srcFilePath = Core.Photos.CurrentFilePath;
             srcExt = Core.Photos.Current?.Extension?.ToLowerInvariant() ?? srcExt;
 
 
-            if (Core.Config.EnableOpenSaveAsInCurrentFolder)
+            if (initSaveDir is null && Core.Config.EnableOpenSaveAsInCurrentFolder)
             {
                 var initSaveDirPath = Path.GetDirectoryName(srcFilePath);
 
@@ -603,10 +609,16 @@ public partial class AppAPIProvider
         var frameCount = Core.Photos.CurrentMetadata?.FrameCount ?? 0;
         if (frameCount < 2) return;
 
-        // 1. open folder picker
+        // 1. open folder picker, starting from the output directory when one is set
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        var startDir = outputDir is null
+            ? null
+            : await App.MainWindow.StorageProvider.TryGetFolderFromPathAsync(outputDir);
+
         var results = await App.MainWindow.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             Title = Core.Lang[LangId._FolderPickerTitle],
+            SuggestedStartLocation = startDir,
         });
 
         var destDirPath = results.ToArray().FirstOrDefault()?.TryGetLocalPath();
@@ -935,6 +947,176 @@ public partial class AppAPIProvider
         }
 
         Core.IsBusy = false;
+    }
+
+
+    /// <summary>
+    /// Copies the current image to a sub-folder of the output directory named by today's date;
+    /// the sub-folder is created when missing and an existing copy is replaced.
+    /// </summary>
+    public static async Task IG_CopyImageToOutputFolderAsync()
+    {
+        var filePath = Core.Photos.CurrentFilePath;
+        if (!File.Exists(filePath)) return;
+
+        // the output directory is required, so ask the user to configure it instead of guessing one
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (string.IsNullOrEmpty(outputDir))
+        {
+            await ModalWindow.ShowWarningAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuCopyToOutputFolder],
+                Description = Core.Lang[LangId._OutputDirectoryNotSet],
+            });
+            return;
+        }
+
+        var destDir = Path.Combine(outputDir, DateTime.Now.ToString("yyyy-MM-dd"));
+        var destPath = Path.Combine(destDir, Path.GetFileName(filePath));
+
+        try
+        {
+            Directory.CreateDirectory(destDir);
+            File.Copy(filePath, destPath, overwrite: true);
+
+            _ = Message.ShowAsync(destPath, Core.Lang[LangId.Menu_MnuCopyToOutputFolder_Success]);
+        }
+        catch (Exception ex)
+        {
+            await ModalWindow.ShowErrorAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuCopyToOutputFolder],
+                Description = ex.Message,
+            });
+        }
+    }
+
+
+    /// <summary>
+    /// Opens the sub-folder of the output directory named by today's date, creating it when missing.
+    /// </summary>
+    public static async Task IG_OpenOutputFolderAsync()
+    {
+        // the output directory is required, so ask the user to configure it instead of guessing one
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (string.IsNullOrEmpty(outputDir))
+        {
+            await ModalWindow.ShowWarningAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuOpenOutputFolderToday],
+                Description = Core.Lang[LangId._OutputDirectoryNotSet],
+            });
+            return;
+        }
+
+        var destDir = Path.Combine(outputDir, DateTime.Now.ToString("yyyy-MM-dd"));
+        BHelper.OpenFolderPath(destDir);
+    }
+
+
+    /// <summary>
+    /// Deletes everything inside the sub-folder of the output directory named by today's date;
+    /// the sub-folder itself is kept.
+    /// </summary>
+    public static async Task IG_ClearOutputFolderAsync()
+    {
+        // the output directory is required, so ask the user to configure it instead of guessing one
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (string.IsNullOrEmpty(outputDir))
+        {
+            await ModalWindow.ShowWarningAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuClearOutputFolder],
+                Description = Core.Lang[LangId._OutputDirectoryNotSet],
+            });
+            return;
+        }
+
+        var destDir = Path.Combine(outputDir, DateTime.Now.ToString("yyyy-MM-dd"));
+        if (!Directory.Exists(destDir)) return;
+
+        // deleting is destructive, so confirm it first
+        var modal = await ModalWindow.ShowWarningAsync(App.MainWindow, new ModalWindowOptions
+        {
+            Title = Core.Lang[LangId.Menu_MnuClearOutputFolder],
+            Description = Core.Lang[LangId.Menu_MnuClearOutputFolder_Description],
+            Details = destDir,
+        }, ModalWindowButton.Yes_No);
+        if (modal.ExitCode != DialogExitCode.OK) return;
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(destDir))
+            {
+                File.Delete(file);
+            }
+            foreach (var subDir in Directory.EnumerateDirectories(destDir))
+            {
+                Directory.Delete(subDir, recursive: true);
+            }
+
+            _ = Message.ShowAsync(destDir, Core.Lang[LangId.Menu_MnuClearOutputFolder_Success]);
+        }
+        catch (Exception ex)
+        {
+            await ModalWindow.ShowErrorAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuClearOutputFolder],
+                Description = ex.Message,
+            });
+        }
+    }
+
+
+    /// <summary>
+    /// Copies the names of the files inside the sub-folder of the output directory named by
+    /// today's date to the clipboard, separated by commas.
+    /// </summary>
+    public static async Task IG_CopyOutputFileListAsync()
+    {
+        // the output directory is required, so ask the user to configure it instead of guessing one
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (string.IsNullOrEmpty(outputDir))
+        {
+            await ModalWindow.ShowWarningAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuCopyOutputFileList],
+                Description = Core.Lang[LangId._OutputDirectoryNotSet],
+            });
+            return;
+        }
+
+        var destDir = Path.Combine(outputDir, DateTime.Now.ToString("yyyy-MM-dd"));
+
+        var fileNames = Directory.Exists(destDir)
+            ? Directory.EnumerateFiles(destDir)
+                .Select(filePath => Path.GetFileName(filePath))
+                .OrderBy(fileName => fileName, StringComparer.CurrentCultureIgnoreCase)
+                .ToList()
+            : [];
+
+        if (fileNames.Count == 0)
+        {
+            _ = Message.ShowAsync(Core.Lang[LangId.Menu_MnuCopyOutputFileList_Empty]);
+            return;
+        }
+
+        if (App.MainWindow.Clipboard is null) return;
+
+        try
+        {
+            await App.MainWindow.Clipboard.SetTextAsync(string.Join(", ", fileNames));
+
+            _ = Message.ShowAsync(Core.Lang[LangId.Menu_MnuCopyOutputFileList_Success]);
+        }
+        catch (Exception ex)
+        {
+            await ModalWindow.ShowErrorAsync(App.MainWindow, new ModalWindowOptions
+            {
+                Title = Core.Lang[LangId.Menu_MnuCopyOutputFileList],
+                Description = ex.Message,
+            });
+        }
     }
 
 

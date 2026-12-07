@@ -605,6 +605,7 @@ public class Lang
         new(LangId._FolderBrowserParent, "Go to parent folder"), //v10.1
         new(LangId._FolderBrowserThisPc, "This PC"), //v10.1
         new(LangId._FolderOutsideDefaultDirectory, "This folder is outside the default directory. Choose a folder inside it and try again."), //v10.1
+        new(LangId._OutputDirectoryNotSet, "The output directory is not set. Set it in Settings > General > Folders, then try again."), //v10.1
 
         // about
         new(LangId._Slogan, "A Fast, Seamless Photo Viewer"),
@@ -749,6 +750,15 @@ public class Lang
         new(LangId.Menu_MnuMoveToRecycleBin_Description, "Do you want to move this file to Recycle bin?"), //v3.0
         new(LangId.Menu_MnuDeleteFromHardDisk, "Delete permanently"), //v3.0
         new(LangId.Menu_MnuDeleteFromHardDisk_Description, "Are you sure you want to permanently delete this file?"), //v3.0
+        new(LangId.Menu_MnuCopyToOutputFolder, "Copy to output folder"), //v10.1
+        new(LangId.Menu_MnuCopyToOutputFolder_Success, "Copied to output folder"), //v10.1
+        new(LangId.Menu_MnuOpenOutputFolderToday, "Open today's output folder"), //v10.1
+        new(LangId.Menu_MnuClearOutputFolder, "Clear today's output folder"), //v10.1
+        new(LangId.Menu_MnuClearOutputFolder_Description, "Are you sure you want to delete everything inside today's output folder?"), //v10.1
+        new(LangId.Menu_MnuClearOutputFolder_Success, "Cleared today's output folder"), //v10.1
+        new(LangId.Menu_MnuCopyOutputFileList, "Copy file list"), //v10.1
+        new(LangId.Menu_MnuCopyOutputFileList_Success, "Copied the file list"), //v10.1
+        new(LangId.Menu_MnuCopyOutputFileList_Empty, "There are no files in today's output folder"), //v10.1
         #endregion // Main Menu > File
 
         #region Main Menu > Navigation
@@ -984,6 +994,8 @@ public class Lang
         new(LangId.Settings_Folders, "Folders"), //v10.1
         new(LangId.Settings_DefaultDirectory, "Default directory"), //v10.1
         new(LangId.Settings_DefaultDirectory_Description, "When set, only folders inside it can be browsed and opened. Leave it empty to allow any folder."), //v10.1
+        new(LangId.Settings_OutputDirectory, "Output directory"), //v10.1
+        new(LangId.Settings_OutputDirectory_Description, "When set, the Save As, Export frames and Print to file dialogs start in this folder. Leave it empty to use the current image directory."), //v10.1
 
         // General > Startup
         new(LangId.Settings_Startup, "Startup"),

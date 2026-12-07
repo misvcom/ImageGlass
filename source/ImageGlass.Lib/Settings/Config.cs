@@ -760,6 +760,17 @@ public partial class Config : PhReactive
     }
 
     /// <summary>
+    /// Gets, sets the absolute path of the folder selected last time in the gallery folder
+    /// browser, restored on the next launch. Empty means no folder was selected, so the browser
+    /// starts from the default directory, or stays empty when none is set.
+    /// </summary>
+    public string LastSelectedFolder
+    {
+        get => Get(ConfigId.LastSelectedFolder, string.Empty);
+        set => Set(ConfigId.LastSelectedFolder, value);
+    }
+
+    /// <summary>
     /// Gets, sets the plugin ID to open on startup.
     /// </summary>
     public string LastOpenedTool
@@ -870,6 +881,39 @@ public partial class Config : PhReactive
             {
                 // fail closed: a malformed value must not silently lift the restriction
                 return dir;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets, sets the output directory that receives the saved files: Save As and Export frames start
+    /// in this folder. Empty means the current image directory, like the built-in behavior.
+    /// </summary>
+    public string OutputDirectory
+    {
+        get => Get(ConfigId.OutputDirectory, string.Empty);
+        set => Set(ConfigId.OutputDirectory, value);
+    }
+
+    /// <summary>
+    /// Gets the normalized <see cref="OutputDirectory"/> used as the starting folder of the save
+    /// dialogs, or <c>null</c> when no output directory is set.
+    /// </summary>
+    [JsonIgnore]
+    public string? OutputDirectoryRoot
+    {
+        get
+        {
+            var dir = OutputDirectory.Trim();
+            if (dir.Length == 0) return null;
+
+            try
+            {
+                return Path.GetFullPath(dir);
+            }
+            catch
+            {
+                return null;
             }
         }
     }

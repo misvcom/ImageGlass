@@ -1147,7 +1147,8 @@ public partial class PrintWindowView : PhControl
 
 
     /// <summary>
-    /// Asks where to write the file of a destination that writes one, next to the photo by default.
+    /// Asks where to write the file of a destination that writes one: the output directory when
+    /// one is set, else next to the photo.
     /// </summary>
     private async Task<string?> PickOutputFileAsync(string extension)
     {
@@ -1155,7 +1156,13 @@ public partial class PrintWindowView : PhControl
 
         var photoPath = _session.State.Photo.FilePath;
         var name = string.IsNullOrEmpty(photoPath) ? "ImageGlass" : Path.GetFileNameWithoutExtension(photoPath);
-        var folder = string.IsNullOrEmpty(photoPath) ? null : await top.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(photoPath)!);
+
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        var folder = outputDir is not null
+            ? await top.StorageProvider.TryGetFolderFromPathAsync(outputDir)
+            : string.IsNullOrEmpty(photoPath)
+                ? null
+                : await top.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(photoPath)!);
 
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {

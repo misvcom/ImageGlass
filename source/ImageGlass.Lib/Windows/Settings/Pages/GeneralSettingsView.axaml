@@ -56,7 +56,7 @@
 
         <!--  Folders  -->
         <ui:PhTextBlock Classes="group" LangKey="Settings_Folders" />
-        <StackPanel Margin="{DynamicResource SettingsGroupIndent}">
+        <StackPanel Margin="{DynamicResource SettingsGroupIndent}" Spacing="10">
             <StackPanel Spacing="{DynamicResource SettingsLabelInputGap}">
                 <ui:PhTextBlock LangKey="Settings_DefaultDirectory" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -70,6 +70,24 @@
                 </Grid>
                 <ui:PhTextBlock
                     LangKey="Settings_DefaultDirectory_Description"
+                    Opacity="0.75"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!--  Output directory: starting folder of the save dialogs  -->
+            <StackPanel Spacing="{DynamicResource SettingsLabelInputGap}">
+                <ui:PhTextBlock LangKey="Settings_OutputDirectory" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <ui:PhTextBox
+                        x:Name="PART_OutputDirectory"
+                        AcceptValue="FilePathValueOnly" />
+                    <ui:PhButton
+                        x:Name="PART_BrowseOutputDirectory"
+                        Grid.Column="1"
+                        VerticalAlignment="Stretch" />
+                </Grid>
+                <ui:PhTextBlock
+                    LangKey="Settings_OutputDirectory_Description"
                     Opacity="0.75"
                     TextWrapping="Wrap" />
             </StackPanel>

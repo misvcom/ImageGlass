@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -53,6 +53,10 @@ public partial class AppAPIProvider
         { API.IG_OpenLocation,          PhCommands.Create(IG_OpenLocation) },
         { API.IG_Rename,                PhCommands.Create(IG_RenameAsync) },
         { API.IG_Delete,                PhCommands.Create(IG_DeleteAsync) },
+        { API.IG_CopyImageToOutputFolder, PhCommands.Create(IG_CopyImageToOutputFolderAsync) },
+        { API.IG_OpenOutputFolder,      PhCommands.Create(IG_OpenOutputFolderAsync) },
+        { API.IG_ClearOutputFolder,     PhCommands.Create(IG_ClearOutputFolderAsync) },
+        { API.IG_CopyOutputFileList,    PhCommands.Create(IG_CopyOutputFileListAsync) },
         { API.IG_OpenProperties,        PhCommands.Create(IG_OpenProperties) },
 
 

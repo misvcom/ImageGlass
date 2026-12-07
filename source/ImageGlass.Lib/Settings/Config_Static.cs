@@ -299,6 +299,37 @@ public partial class Config
             Image = nameof(IgThemeIcon.Delete),
             Text = Lang.KeysMap[LangId.Menu_MnuMoveToRecycleBin],
             OnClick = new(LangId.Menu_MnuMoveToRecycleBin, API.IG_Delete),
+        },
+        ToolbarItemModel.Separator,
+
+
+        // copy the current image to the dated output folder
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.CopyToFolder)}",
+            Image = nameof(IgThemeIcon.CopyToFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuCopyToOutputFolder],
+            OnClick = new(LangId.Menu_MnuCopyToOutputFolder, API.IG_CopyImageToOutputFolder),
+        },
+        // open the dated output folder
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.OpenOutputFolder)}",
+            Image = nameof(IgThemeIcon.OpenOutputFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuOpenOutputFolderToday],
+            OnClick = new(LangId.Menu_MnuOpenOutputFolderToday, API.IG_OpenOutputFolder),
+        },
+        // clear the dated output folder
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.ClearOutputFolder)}",
+            Image = nameof(IgThemeIcon.ClearOutputFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuClearOutputFolder],
+            OnClick = new(LangId.Menu_MnuClearOutputFolder, API.IG_ClearOutputFolder),
+        },
+        // copy the file names of the dated output folder
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.CopyFileList)}",
+            Image = nameof(IgThemeIcon.CopyFileList),
+            Text = Lang.KeysMap[LangId.Menu_MnuCopyOutputFileList],
+            OnClick = new(LangId.Menu_MnuCopyOutputFileList, API.IG_CopyOutputFileList),
         }
     ];
 
@@ -346,6 +377,30 @@ public partial class Config
             Image = nameof(IgThemeIcon.Delete),
             Text = Lang.KeysMap[LangId.Menu_MnuMoveToRecycleBin],
             OnClick = new(LangId.Menu_MnuMoveToRecycleBin, API.IG_Delete, "true"),
+        },
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.CopyToFolder)}",
+            Image = nameof(IgThemeIcon.CopyToFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuCopyToOutputFolder],
+            OnClick = new(LangId.Menu_MnuCopyToOutputFolder, API.IG_CopyImageToOutputFolder),
+        },
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.OpenOutputFolder)}",
+            Image = nameof(IgThemeIcon.OpenOutputFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuOpenOutputFolderToday],
+            OnClick = new(LangId.Menu_MnuOpenOutputFolderToday, API.IG_OpenOutputFolder),
+        },
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.ClearOutputFolder)}",
+            Image = nameof(IgThemeIcon.ClearOutputFolder),
+            Text = Lang.KeysMap[LangId.Menu_MnuClearOutputFolder],
+            OnClick = new(LangId.Menu_MnuClearOutputFolder, API.IG_ClearOutputFolder),
+        },
+        new() {
+            Id = $"Btn_{nameof(IgThemeIcon.CopyFileList)}",
+            Image = nameof(IgThemeIcon.CopyFileList),
+            Text = Lang.KeysMap[LangId.Menu_MnuCopyOutputFileList],
+            OnClick = new(LangId.Menu_MnuCopyOutputFileList, API.IG_CopyOutputFileList),
         },
 
         // Navigation

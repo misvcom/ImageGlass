@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -32,6 +32,7 @@ public enum IgThemeIcon
     AutoZoom,
     Checkerboard,
     ColorPicker,
+    CopyToFolder,
     Crop,
     Delete,
     Edit,
@@ -44,6 +45,9 @@ public enum IgThemeIcon
     LockZoom,
     MainMenu,
     OpenFile,
+    OpenOutputFolder,
+    ClearOutputFolder,
+    CopyFileList,
     Pause,
     Play,
     Print,

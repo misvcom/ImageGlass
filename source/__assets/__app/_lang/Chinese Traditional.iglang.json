@@ -1,4 +1,4 @@
-﻿{
+{
   "_Metadata": {
     "Code": "zh-TW",
     "EnglishName": "Chinese Traditional",
@@ -107,6 +107,7 @@
     "_SwitchedToPreviousFolder": "已切換到前一個資料夾\n{0}",
     "_ClipboardImage": "剪貼簿影像",
     "_FolderOutsideDefaultDirectory": "此資料夾不在預設目錄內。請選擇其中的資料夾後再試一次。",
+    "_OutputDirectoryNotSet": "尚未設定輸出目錄。請先在設定 > 一般 > 資料夾中設定輸出目錄，然後重試。",
     "_Slogan": "快速且流暢的影像檢視程式",
     "_AboutVersion": "版本：",
     "_License": "軟體授權條款",
@@ -192,6 +193,15 @@
     "Menu_MnuMoveToRecycleBin_Description": "您真的想要移動此檔案至資源回收筒？",
     "Menu_MnuDeleteFromHardDisk": "永久刪除",
     "Menu_MnuDeleteFromHardDisk_Description": "您確定要永久刪除此檔案嗎？",
+    "Menu_MnuCopyToOutputFolder": "複製到輸出目錄",
+    "Menu_MnuCopyToOutputFolder_Success": "已複製到輸出目錄",
+    "Menu_MnuOpenOutputFolderToday": "開啟當日輸出目錄",
+    "Menu_MnuClearOutputFolder": "清除當日輸出目錄",
+    "Menu_MnuClearOutputFolder_Description": "您確定要刪除當日輸出目錄中的所有內容嗎？",
+    "Menu_MnuClearOutputFolder_Success": "已清除當日輸出目錄",
+    "Menu_MnuCopyOutputFileList": "複製檔案清單",
+    "Menu_MnuCopyOutputFileList_Success": "已複製檔案清單",
+    "Menu_MnuCopyOutputFileList_Empty": "當日輸出目錄中沒有檔案",
     "Menu_MnuNavigation": "導航",
     "Menu_MnuViewNext": "檢視下一張圖片",
     "Menu_MnuViewPrevious": "檢視前一張圖片",
@@ -354,6 +364,8 @@
     "Settings_Folders": "資料夾",
     "Settings_DefaultDirectory": "預設目錄",
     "Settings_DefaultDirectory_Description": "設定後，只能瀏覽和開啟此資料夾內的資料夾。留空則允許存取任何資料夾。",
+    "Settings_OutputDirectory": "輸出目錄",
+    "Settings_OutputDirectory_Description": "設定後，另存為、匯出影格和列印至檔案的對話方塊將預設開啟此目錄。留空則使用目前影像所在目錄。",
     "Settings_Startup": "啟動",
     "Settings_EnableWelcomeImage": "顯示歡迎影像",
     "Settings_EnableLastSeenImage": "開啟上次檢視的影像",

@@ -1,4 +1,4 @@
-﻿{
+{
   "_Metadata": {
     "Code": "zh-CN",
     "EnglishName": "Chinese (Simplified)",
@@ -103,6 +103,7 @@
     "_SwitchedToPreviousFolder": "已切换到上一个文件夹\r\n{0}",
     "_ClipboardImage": "剪贴板图像",
     "_FolderOutsideDefaultDirectory": "此文件夹不在默认目录内。请选择其中的文件夹后重试。",
+    "_OutputDirectoryNotSet": "尚未设置输出目录。请先在设置 > 常规 > 文件夹中设置输出目录，然后重试。",
     "_Slogan": "快速、流畅的图像查看器",
     "_AboutVersion": "版本：",
     "_License": "软件许可证",
@@ -188,6 +189,15 @@
     "Menu_MnuMoveToRecycleBin_Description": "您确定要将此文件移动到回收站吗？",
     "Menu_MnuDeleteFromHardDisk": "永久删除",
     "Menu_MnuDeleteFromHardDisk_Description": "您确定要永久删除此文件吗？",
+    "Menu_MnuCopyToOutputFolder": "复制到输出目录",
+    "Menu_MnuCopyToOutputFolder_Success": "已复制到输出目录",
+    "Menu_MnuOpenOutputFolderToday": "打开当日输出目录",
+    "Menu_MnuClearOutputFolder": "清空当日输出目录",
+    "Menu_MnuClearOutputFolder_Description": "您确定要删除当日输出目录中的所有内容吗？",
+    "Menu_MnuClearOutputFolder_Success": "已清空当日输出目录",
+    "Menu_MnuCopyOutputFileList": "复制文件清单",
+    "Menu_MnuCopyOutputFileList_Success": "已复制文件清单",
+    "Menu_MnuCopyOutputFileList_Empty": "当日输出目录中没有文件",
     "Menu_MnuNavigation": "导航",
     "Menu_MnuViewNext": "查看下一张图像",
     "Menu_MnuViewPrevious": "查看上一张图像",
@@ -354,6 +364,8 @@
     "Settings_Folders": "文件夹",
     "Settings_DefaultDirectory": "默认目录",
     "Settings_DefaultDirectory_Description": "设置后，只能浏览和打开此目录内的文件夹。留空则允许访问任意文件夹。",
+    "Settings_OutputDirectory": "输出目录",
+    "Settings_OutputDirectory_Description": "设置后，另存为、导出帧和打印到文件的对话框将默认打开此目录。留空则使用当前图像所在目录。",
     "Settings_Startup": "启动",
     "Settings_EnableWelcomeImage": "显示欢迎图像",
     "Settings_EnableLastSeenImage": "打开上次查看过的图像",
