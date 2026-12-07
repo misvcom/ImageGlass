@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -29,6 +29,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -38,6 +39,12 @@ namespace ImageGlass.UI;
 public partial class ToolbarControl : PhControl
 {
     public ToolbarControlModel VM => (ToolbarControlModel)DataContext!;
+
+    /// <summary>
+    /// Gets the ID of the toolbar button whose short status label reports whether the current file
+    /// is already in today's output folder.
+    /// </summary>
+    private const string COPY_FILE_LIST_BUTTON_ID = "Btn_CopyFileList";
 
 
     // events
@@ -99,8 +106,11 @@ public partial class ToolbarControl : PhControl
         base.OnLoaded(e);
 
         Core.Config.PropertyChanged += Config_PropertyChanged;
+        Core.Photos.PropertyChanged += Photos_PropertyChanged;
+        Core.OutputFolderChanged += Core_OutputFolderChanged;
 
         RefreshPendingUpdateState();
+        RefreshOutputFolderStatus();
         ScheduleOverflowUpdate();
     }
 
@@ -109,6 +119,8 @@ public partial class ToolbarControl : PhControl
     {
         base.OnUnloaded(e);
         Core.Config.PropertyChanged -= Config_PropertyChanged;
+        Core.Photos.PropertyChanged -= Photos_PropertyChanged;
+        Core.OutputFolderChanged -= Core_OutputFolderChanged;
     }
 
 
@@ -162,6 +174,7 @@ public partial class ToolbarControl : PhControl
         base.OnIgLanguageChanged();
 
         RefreshLanguage();
+        RefreshOutputFolderStatus();
     }
 
 
@@ -189,6 +202,13 @@ public partial class ToolbarControl : PhControl
         }
 
 
+        // the output folder status label depends on the configured output directory
+        if (nameof(Core.Config.OutputDirectoryRoot).Equals(e.PropertyName))
+        {
+            RefreshOutputFolderStatus();
+        }
+
+
         // 2. Main menu items
         if (nameof(Core.Config.ZoomMode).Equals(e.PropertyName))
         {
@@ -205,6 +225,21 @@ public partial class ToolbarControl : PhControl
     }
 
 
+    private void Photos_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (nameof(Core.Photos.CurrentFilePath).Equals(e.PropertyName))
+        {
+            RefreshOutputFolderStatus();
+        }
+    }
+
+
+    private void Core_OutputFolderChanged(object? sender, EventArgs e)
+    {
+        RefreshOutputFolderStatus();
+    }
+
+
     private void ToolbarItem_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != Control.BoundsProperty) return;
@@ -215,7 +250,12 @@ public partial class ToolbarControl : PhControl
         // save toolbar item width
         if (_metadataMap.TryGetValue(item.VM.SourceIndex, out var meta))
         {
+            var widthChanged = Math.Abs(meta.RenderedWidth - bounds.Width) > 0.5;
             meta.RenderedWidth = bounds.Width;
+
+            // an item that changes width after being laid out (e.g. a status label appears) moves
+            // the overflow boundary, so recompute once the layout pass settles
+            if (widthChanged) ScheduleOverflowUpdate();
         }
     }
 
@@ -459,6 +499,35 @@ public partial class ToolbarControl : PhControl
 
         // set tooltip placement
         UpdateItemTooltipPlacement();
+
+        // load the output folder status of the current file
+        RefreshOutputFolderStatus();
+    }
+
+
+    /// <summary>
+    /// Updates the short status label of the copy-file-list button: whether the current file is
+    /// already in today's output folder. The label is hidden when it cannot tell, i.e. there is
+    /// no current file or the output directory is not configured.
+    /// </summary>
+    private void RefreshOutputFolderStatus()
+    {
+        var vm = ItemsSource?.FirstOrDefault(item => item.Id.Equals(COPY_FILE_LIST_BUTTON_ID, StringComparison.OrdinalIgnoreCase));
+        if (vm is null) return;
+
+        var filePath = Core.Photos.CurrentFilePath;
+        var outputDir = Core.Config.OutputDirectoryRoot;
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath) || string.IsNullOrEmpty(outputDir))
+        {
+            vm.StatusText = string.Empty;
+            return;
+        }
+
+        var destPath = Path.Combine(outputDir, DateTime.Now.ToString("yyyy-MM-dd"), Path.GetFileName(filePath));
+        var isInOutputFolder = File.Exists(destPath);
+
+        vm.IsStatusPositive = isInOutputFolder;
+        vm.StatusText = Core.Lang[isInOutputFolder ? LangId._OutputFolderStatus_Yes : LangId._OutputFolderStatus_No];
     }
 
 

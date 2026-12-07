@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -54,6 +54,7 @@ public static class Core
     public static event EventHandler<PhotoUnloadedEventArgs>? PhotoUnloaded;
     public static event EventHandler<PhotoSaveEventArgs>? PhotoSaved;
     public static event EventHandler<DestColorProfileChangedEventArgs>? ColorProfileChanged;
+    public static event EventHandler? OutputFolderChanged;
 
     private static string _initImagePathFromArgs = string.Empty;
 
@@ -1152,6 +1153,19 @@ public static class Core
         Dispatcher.UIThread.Post(() =>
         {
             PhotoSaved?.Invoke(null, e);
+        });
+    }
+
+
+    /// <summary>
+    /// Raises <see cref="OutputFolderChanged"/> event on UI thread: the content of today's output
+    /// folder changed, so views showing the copy state of the current file must refresh.
+    /// </summary>
+    public static void OnOutputFolderChanged()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            OutputFolderChanged?.Invoke(null, EventArgs.Empty);
         });
     }
 

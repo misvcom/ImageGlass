@@ -104,6 +104,8 @@
     "_ClipboardImage": "剪贴板图像",
     "_FolderOutsideDefaultDirectory": "此文件夹不在默认目录内。请选择其中的文件夹后重试。",
     "_OutputDirectoryNotSet": "尚未设置输出目录。请先在设置 > 常规 > 文件夹中设置输出目录，然后重试。",
+    "_OutputFolderStatus_Yes": "已在输出目录",
+    "_OutputFolderStatus_No": "未在输出目录",
     "_Slogan": "快速、流畅的图像查看器",
     "_AboutVersion": "版本：",
     "_License": "软件许可证",

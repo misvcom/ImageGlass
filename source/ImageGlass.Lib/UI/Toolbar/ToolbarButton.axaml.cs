@@ -94,6 +94,7 @@ public partial class ToolbarButton : PhToolButton, IToolbarItem
             _ = VM.OnPropertyChanged(nameof(VM.InnerSpacing));
             _ = VM.OnPropertyChanged(nameof(VM.ItemPadding));
             _ = VM.OnPropertyChanged(nameof(VM.SeparatorEndPoint));
+            _ = VM.OnPropertyChanged(nameof(VM.StatusFontSize));
         }
     }
 

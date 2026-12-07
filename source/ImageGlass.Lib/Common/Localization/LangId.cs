@@ -166,6 +166,8 @@ public enum LangId
     _FolderBrowserThisPc,
     _FolderOutsideDefaultDirectory,
     _OutputDirectoryNotSet,
+    _OutputFolderStatus_Yes,
+    _OutputFolderStatus_No,
 
     // about
     _Slogan,

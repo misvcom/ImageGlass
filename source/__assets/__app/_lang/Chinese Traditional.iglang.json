@@ -108,6 +108,8 @@
     "_ClipboardImage": "剪貼簿影像",
     "_FolderOutsideDefaultDirectory": "此資料夾不在預設目錄內。請選擇其中的資料夾後再試一次。",
     "_OutputDirectoryNotSet": "尚未設定輸出目錄。請先在設定 > 一般 > 資料夾中設定輸出目錄，然後重試。",
+    "_OutputFolderStatus_Yes": "已在輸出目錄",
+    "_OutputFolderStatus_No": "未在輸出目錄",
     "_Slogan": "快速且流暢的影像檢視程式",
     "_AboutVersion": "版本：",
     "_License": "軟體授權條款",

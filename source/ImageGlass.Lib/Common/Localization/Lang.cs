@@ -606,6 +606,8 @@ public class Lang
         new(LangId._FolderBrowserThisPc, "This PC"), //v10.1
         new(LangId._FolderOutsideDefaultDirectory, "This folder is outside the default directory. Choose a folder inside it and try again."), //v10.1
         new(LangId._OutputDirectoryNotSet, "The output directory is not set. Set it in Settings > General > Folders, then try again."), //v10.1
+        new(LangId._OutputFolderStatus_Yes, "In output folder"), //v10.1
+        new(LangId._OutputFolderStatus_No, "Not in output folder"), //v10.1
 
         // about
         new(LangId._Slogan, "A Fast, Seamless Photo Viewer"),

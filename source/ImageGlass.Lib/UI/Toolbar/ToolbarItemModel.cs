@@ -1,4 +1,4 @@
-﻿/*
+/*
 ImageGlass - A Fast, Seamless Photo Viewer
 Copyright (C) 2010 - 2027 DUONG DIEU PHAP
 Project homepage: https://imageglass.org
@@ -405,6 +405,74 @@ public partial class ToolbarItemModel : PhReactive, IJsonOnDeserialized
             return $"{text} ({HotkeyText})";
         }
     }
+
+
+    /// <summary>
+    /// Gets, sets the short status label shown on the right of the button, e.g. whether the
+    /// current file is already in today's output folder. Empty hides the label.
+    /// </summary>
+    [JsonIgnore]
+    public string StatusText
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+
+            _ = OnPropertyChanged();
+            _ = OnPropertyChanged(nameof(IsStatusSuccessVisible));
+            _ = OnPropertyChanged(nameof(IsStatusNeutralVisible));
+        }
+    } = string.Empty;
+
+
+    /// <summary>
+    /// Gets, sets whether the status label describes a positive state, which colors it green.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsStatusPositive
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+
+            _ = OnPropertyChanged();
+            _ = OnPropertyChanged(nameof(IsStatusSuccessVisible));
+            _ = OnPropertyChanged(nameof(IsStatusNeutralVisible));
+        }
+    } = false;
+
+
+    /// <summary>
+    /// Checks if the status label is visible, i.e. it has a text.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsStatusVisible => !string.IsNullOrWhiteSpace(StatusText);
+
+
+    /// <summary>
+    /// Checks if the status label is shown in green for a positive state.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsStatusSuccessVisible => IsStatusVisible && IsStatusPositive;
+
+
+    /// <summary>
+    /// Checks if the status label is shown in gray for a negative state.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsStatusNeutralVisible => IsStatusVisible && !IsStatusPositive;
+
+
+    /// <summary>
+    /// Gets the font size of the status label: large enough to fill the label, which is as tall as
+    /// the toolbar button, while leaving room for the full glyph height.
+    /// </summary>
+    [JsonIgnore]
+    public double StatusFontSize => Math.Max(11, Core.Config.ToolbarIconHeight * 0.78);
 
     #endregion // Non-JSON Properties
 

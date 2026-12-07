@@ -979,6 +979,7 @@ public partial class AppAPIProvider
             Directory.CreateDirectory(destDir);
             File.Copy(filePath, destPath, overwrite: true);
 
+            Core.OnOutputFolderChanged();
             _ = Message.ShowAsync(destPath, Core.Lang[LangId.Menu_MnuCopyToOutputFolder_Success]);
         }
         catch (Exception ex)
@@ -1055,6 +1056,7 @@ public partial class AppAPIProvider
                 Directory.Delete(subDir, recursive: true);
             }
 
+            Core.OnOutputFolderChanged();
             _ = Message.ShowAsync(destDir, Core.Lang[LangId.Menu_MnuClearOutputFolder_Success]);
         }
         catch (Exception ex)
