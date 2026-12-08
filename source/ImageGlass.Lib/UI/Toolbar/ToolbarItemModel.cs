@@ -474,6 +474,14 @@ public partial class ToolbarItemModel : PhReactive, IJsonOnDeserialized
     [JsonIgnore]
     public double StatusFontSize => Math.Max(11, Core.Config.ToolbarIconHeight * 0.78);
 
+
+    /// <summary>
+    /// Gets the gap between the detached status label and the toolbar button, so the label reads
+    /// as a separate element instead of part of the button.
+    /// </summary>
+    [JsonIgnore]
+    public Thickness StatusMargin => new(InnerSpacing, 0, 0, 0);
+
     #endregion // Non-JSON Properties
 
 

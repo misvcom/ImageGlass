@@ -38,35 +38,5 @@
             VerticalAlignment="Center"
             IsVisible="{CompiledBinding IsTextVisible}"
             Text="{CompiledBinding DisplayText}" />
-
-        <!--  status label: as tall as the button; green when the file is already copied  -->
-        <Border
-            Height="{CompiledBinding Config.ToolbarIconHeight}"
-            VerticalAlignment="Center"
-            Background="{DynamicResource IG_BackgroundSuccessBrush}"
-            CornerRadius="4"
-            IsVisible="{CompiledBinding IsStatusSuccessVisible}"
-            Padding="6,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                FontSize="{CompiledBinding StatusFontSize}"
-                Foreground="{DynamicResource IG_TextSuccessBrush}"
-                Text="{CompiledBinding StatusText}" />
-        </Border>
-
-        <Border
-            Height="{CompiledBinding Config.ToolbarIconHeight}"
-            VerticalAlignment="Center"
-            Background="{DynamicResource IG_BackgroundNeutralBrush}"
-            CornerRadius="4"
-            IsVisible="{CompiledBinding IsStatusNeutralVisible}"
-            Padding="6,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                FontSize="{CompiledBinding StatusFontSize}"
-                Foreground="{DynamicResource TextControlForeground}"
-                Opacity="0.75"
-                Text="{CompiledBinding StatusText}" />
-        </Border>
     </StackPanel>
 </ui:PhToolButton>

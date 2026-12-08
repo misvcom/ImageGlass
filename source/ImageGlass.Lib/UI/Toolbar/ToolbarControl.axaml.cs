@@ -56,6 +56,7 @@ public partial class ToolbarControl : PhControl
     public readonly List<ToolbarItemModel> _groupSecondaryItemModels = [];
     public readonly List<ToolbarItemModel> _groupOverflowItemModels = [];
     private readonly List<Control> _itemElements = [];
+    private readonly List<ToolbarButton> _itemButtons = [];
     private double _lastOverflowWidth;
     private double _overflowSlotWidth; // sticky width of the overflow button + spacing
     private bool _overflowUpdateQueued;
@@ -245,10 +246,11 @@ public partial class ToolbarControl : PhControl
         if (e.Property != Control.BoundsProperty) return;
         if (e.NewValue is not Rect bounds) return;
         if (bounds.Width == 0 || bounds.Height == 0) return;
-        if (sender is not IToolbarItem item) return;
+        if (sender is not Control itemEl) return;
+        if (itemEl.DataContext is not ToolbarItemModel vm) return;
 
         // save toolbar item width
-        if (_metadataMap.TryGetValue(item.VM.SourceIndex, out var meta))
+        if (_metadataMap.TryGetValue(vm.SourceIndex, out var meta))
         {
             var widthChanged = Math.Abs(meta.RenderedWidth - bounds.Width) > 0.5;
             meta.RenderedWidth = bounds.Width;
@@ -389,13 +391,14 @@ public partial class ToolbarControl : PhControl
         foreach (var item in _itemElements)
         {
             item.PropertyChanged -= ToolbarItem_PropertyChanged;
-
-            if (item is ToolbarButton itemBtn)
-            {
-                itemBtn.Click -= ToolbarButton_Click;
-            }
         }
 
+        foreach (var itemBtn in _itemButtons)
+        {
+            itemBtn.Click -= ToolbarButton_Click;
+        }
+
+        _itemButtons.Clear();
         _itemElements.Clear();
         _metadataMap.Clear();
         _configBindingsMap.Clear();
@@ -435,13 +438,28 @@ public partial class ToolbarControl : PhControl
             else
             {
                 var itemBtn = new ToolbarButton();
+
+                // the button sets its own DataContext in the ctor, so a wrapper wouldn't pass it down
+                itemBtn.DataContext = vm;
                 itemBtn.IsChecked = ComputeCheckState(vm);
 
                 // a button with no click action is inert: hit-testing off also kills hover/press/tooltip
                 itemBtn.IsEnabled = itemBtn.IsHitTestVisible = vm.HasClickAction;
 
                 itemBtn.Click += ToolbarButton_Click;
-                itemEl = itemBtn;
+                _itemButtons.Add(itemBtn);
+
+                // the status label is a sibling of the button, not part of it: hovering or
+                // clicking the label must not read as pressing the button
+                if (vm.Id.Equals(COPY_FILE_LIST_BUTTON_ID, StringComparison.OrdinalIgnoreCase))
+                {
+                    itemEl = new StackPanel
+                    {
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        Children = { itemBtn, new ToolbarStatusBadge { DataContext = vm } },
+                    };
+                }
+                else itemEl = itemBtn;
             }
 
             itemEl.Focusable = false;
@@ -634,6 +652,10 @@ public partial class ToolbarControl : PhControl
     /// </summary>
     private static bool ComputeCheckState(ToolbarItemModel vm)
     {
+        // a plain action button has no config to bind to: comparing its two empty binding
+        // strings would yield true and give every toolbar button a checked background
+        if (string.IsNullOrWhiteSpace(vm.ConfigBinding)) return false;
+
         var configValue = Core.Config.GetAsString(vm.ConfigBinding);
         var configBindingValue = vm.ConfigBindingValue;
         var configBindingValueEqual = true;
@@ -752,6 +774,13 @@ public partial class ToolbarControl : PhControl
         {
             ToolTip.SetPlacement(itemEl, ItemTooltipPlacement);
             ToolTip.SetVerticalOffset(itemEl, vOffset);
+        }
+
+        // a wrapped item (button + detached status label) hosts its tooltip on the button itself
+        foreach (var itemBtn in _itemButtons)
+        {
+            ToolTip.SetPlacement(itemBtn, ItemTooltipPlacement);
+            ToolTip.SetVerticalOffset(itemBtn, vOffset);
         }
     }
 
